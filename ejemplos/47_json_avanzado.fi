@@ -1,0 +1,157 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PARSER JSON AVANZADO ===")
+
+    // Construir JSON con objetos anidados y arrays
+    crear json_data: texto = texto_nuevo()
+    
+    // {
+    texto_agregar_char(json_data, 123)
+    
+    // "config": {
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "config")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 123)
+    
+    // "servidor": {
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "servidor")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 123)
+    
+    // "host": "127.0.0.1",
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "host")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "127.0.0.1")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 44)
+    
+    // "puerto": 8080
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "puerto")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar(json_data, "8080")
+    
+    // },
+    texto_agregar_char(json_data, 125)
+    texto_agregar_char(json_data, 44)
+    
+    // "activo": true
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "activo")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar(json_data, "true")
+    
+    // },
+    texto_agregar_char(json_data, 125)
+    texto_agregar_char(json_data, 44)
+    
+    // "usuarios": [
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "usuarios")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 91)
+    
+    // {"nombre": "admin", "rol": "super"},
+    texto_agregar_char(json_data, 123)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "nombre")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "admin")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 44)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "rol")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "super")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 125)
+    texto_agregar_char(json_data, 44)
+    
+    // {"nombre": "pela", "rol": "dev"}
+    texto_agregar_char(json_data, 123)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "nombre")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "pela")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 44)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "rol")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "dev")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 125)
+    
+    // ]}
+    texto_agregar_char(json_data, 93)
+    texto_agregar_char(json_data, 125)
+
+    imprimir_texto("1. Objeto Anidado (Texto):")
+    crear ruta_host: texto = texto_desde("config.servidor.host")
+    crear host: texto = json_obtener_texto(ruta_host, json_data)
+    imprimir_texto(texto_como_texto(host))
+    texto_liberar(host)
+    texto_liberar(ruta_host)
+
+    imprimir_texto("2. Objeto Anidado (i64):")
+    crear ruta_puerto: texto = texto_desde("config.servidor.puerto")
+    crear puerto: i64 = json_obtener_i64(ruta_puerto, json_data)
+    imprimir_i64(puerto)
+    texto_liberar(ruta_puerto)
+
+    imprimir_texto("3. Valor Booleano:")
+    crear ruta_activo: texto = texto_desde("config.activo")
+    crear activo: i64 = json_obtener_bool(ruta_activo, json_data)
+    imprimir_i64(activo)
+    texto_liberar(ruta_activo)
+
+    imprimir_texto("4. Acceso a Array [0]:")
+    crear ruta_user0: texto = texto_desde("usuarios[0].nombre")
+    crear user0: texto = json_obtener_texto(ruta_user0, json_data)
+    imprimir_texto(texto_como_texto(user0))
+    texto_liberar(user0)
+    texto_liberar(ruta_user0)
+
+    imprimir_texto("5. Acceso a Array [1]:")
+    crear ruta_user1: texto = texto_desde("usuarios[1].rol")
+    crear user1: texto = json_obtener_texto(ruta_user1, json_data)
+    imprimir_texto(texto_como_texto(user1))
+    texto_liberar(user1)
+    texto_liberar(ruta_user1)
+
+    imprimir_texto("6. Ruta Inexistente:")
+    crear ruta_fallo: texto = texto_desde("config.inexistente")
+    crear fallo: texto = json_obtener_texto(ruta_fallo, json_data)
+    crear len_fallo: i64 = texto_longitud(fallo)
+    si len_fallo == 0 {
+        imprimir_texto("(vacio, como se esperaba)")
+    }
+    texto_liberar(fallo)
+    texto_liberar(ruta_fallo)
+
+    texto_liberar(json_data)
+    imprimir_texto("=== TODAS LAS PRUEBAS PASARON ===")
+    devolver 0
+}

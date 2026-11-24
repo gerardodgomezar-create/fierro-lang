@@ -1,0 +1,57 @@
+// ==========================================
+// 📦 LIBRERÍA JSON (100% Fierro)
+// ==========================================
+// Permite leer configs, consumir APIs y serializar datos.
+
+externo laburo json_parse(cad: texto) : i64
+externo laburo json_tipo(handle: i64) : i64
+externo laburo json_a_numero(handle: i64) : f64
+externo laburo json_a_texto(handle: i64) : texto
+externo laburo json_obtener(handle: i64, clave: texto) : i64
+externo laburo json_indice(handle: i64, indice: i64) : i64
+externo laburo json_longitud(handle: i64) : i64
+externo laburo json_liberar(handle: i64) : vacio
+
+// Funciones de alto nivel (usando valores literales directamente)
+
+laburo json_es_nulo(handle: i64) : i64 {
+    si json_tipo(handle) == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo json_es_booleano(handle: i64) : i64 {
+    si json_tipo(handle) == 1 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo json_es_numero(handle: i64) : i64 {
+    si json_tipo(handle) == 2 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo json_es_texto(handle: i64) : i64 {
+    si json_tipo(handle) == 3 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo json_es_array(handle: i64) : i64 {
+    si json_tipo(handle) == 4 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo json_es_objeto(handle: i64) : i64 {
+    si json_tipo(handle) == 5 {
+        devolver 1
+    }
+    devolver 0
+}

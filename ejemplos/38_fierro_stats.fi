@@ -1,0 +1,38 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo leer_archivo(ruta: texto) : texto
+externo laburo escribir_archivo(ruta: texto, contenido: texto) : i64
+
+// Declaramos que devuelve i64 para evitar necesidad de casteo 'as' (que aún no existe)
+externo laburo longitud_texto(cadena: texto) : i64
+
+laburo inicio() : vacio {
+    imprimir_texto("=== 🛠️ FIERRO STATS v0.1 ===")
+    
+    crear ruta: texto = "ejemplos/27_sha3_256_completo.fi"
+    imprimir_texto("📂 Analizando archivo:")
+    imprimir_texto(ruta)
+    
+    // 1. LEER EL ARCHIVO (¡Dogfooding en acción!)
+    crear contenido: texto = leer_archivo(ruta)
+    imprimir_texto("✅ Archivo leído exitosamente.")
+    
+    crear len: i64 = longitud_texto(contenido)
+    imprimir_texto("📏 Longitud del código (bytes):")
+    imprimir_i64(len)
+    
+    // 2. GENERAR REPORTE
+    crear reporte: texto = "=== REPORTE DE FIERRO STATS ===\n"
+    crear ruta_salida: texto = "ejemplos/reporte_stats.txt"
+    crear exito: i64 = escribir_archivo(ruta_salida, reporte)
+    
+    si exito == 1 {
+        imprimir_texto("💾 Reporte guardado en:")
+        imprimir_texto(ruta_salida)
+    } sino {
+        imprimir_texto("❌ Error al guardar el reporte.")
+    }
+    
+    imprimir_texto("=== ANÁLISIS COMPLETADO ===")
+    devolver 0
+}

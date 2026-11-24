@@ -1,0 +1,19 @@
+// Benchmark: Suma de 10 millones de números
+// Esto prueba el rendimiento del bucle y las operaciones aritméticas
+
+laburo inicio() : vacio {
+    crear inicio: i64 = 0
+    crear fin: i64 = 10000000
+    crear suma: i64 = 0
+    crear i: i64 = 0
+    
+    imprimir_texto("🏁 Iniciando benchmark: suma de 10.000.000 números...")
+    
+    desde i = 0 hasta fin {
+        suma = suma + i
+    }
+    
+    imprimir_texto("✅ Resultado:")
+    imprimir_i64(suma)
+    imprimir_texto("🏁 Benchmark completado")
+}

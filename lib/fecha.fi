@@ -1,0 +1,8 @@
+// ==========================================
+// 📅 LIBRERÍA DE FECHA (100% Fierro)
+// ==========================================
+externo laburo tiempo_unix() : i64
+
+laburo obtener_timestamp() : i64 {
+    devolver tiempo_unix()
+}

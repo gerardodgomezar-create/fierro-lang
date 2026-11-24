@@ -1,0 +1,9 @@
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    // ❌ ERROR: No se puede asignar texto a i64
+    crear x: i64 = "hola mundo"
+    
+    imprimir_texto("Esto no deberia compilar")
+    devolver 0
+}

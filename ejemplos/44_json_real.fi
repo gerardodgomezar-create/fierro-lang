@@ -1,0 +1,47 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo leer_archivo(ruta: texto) : texto
+
+usar "stdlib/texto.fi"
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== DEBUG JSON ===")
+    
+    // 1. Leer archivo (retorna char* crudo de C)
+    crear ruta: texto = texto_desde("config.json")
+    crear contenido_c: texto = leer_archivo(texto_como_texto(ruta))
+    
+    // 2. Convertir char* crudo a TextoDinamico*
+    // IMPORTANTE: NO usar texto_como_texto aquí, porque contenido_c NO es un TextoDinamico*
+    crear contenido: texto = td_desde_texto(contenido_c)
+    
+    si texto_longitud(contenido) == 0 {
+        imprimir_texto("❌ Archivo vacío o no existe")
+        texto_liberar(ruta)
+        devolver 1
+    }
+    
+    imprimir_texto("✅ Archivo leído")
+    imprimir_texto("Longitud:")
+    imprimir_i64(texto_longitud(contenido))
+    imprimir_texto("---")
+    
+    // 3. Probar extracción simple
+    imprimir_texto("Probando extracción de 'aplicacion.nombre'...")
+    crear nombre: texto = json_obtener_valor(contenido, "aplicacion.nombre")
+    
+    imprimir_texto("Resultado:")
+    imprimir_texto(texto_como_texto(nombre))
+    imprimir_texto("Longitud resultado:")
+    imprimir_i64(texto_longitud(nombre))
+    
+    texto_liberar(nombre)
+    texto_liberar(contenido)
+    texto_liberar(ruta)
+    // NOTA: contenido_c es un char* crudo de C, no se libera con texto_liberar
+    // (habrá un memory leak menor, pero es seguro)
+    
+    imprimir_texto("=== FIN DEBUG ===")
+    devolver 0
+}

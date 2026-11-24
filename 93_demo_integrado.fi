@@ -1,0 +1,343 @@
+// ==========================================
+// 🖥️ 93_DEMO_INTEGRADO.FI
+// Horizonte 2 · Paso 3: Demo Integrado
+// ==========================================
+
+// ==========================================
+// 🎨 HELPERS DE GUI BÁSICA
+// ==========================================
+laburo gui_iniciar(ancho: i64, alto: i64, titulo: texto) : vacio {
+    ray_init_window(ancho, alto, titulo)
+}
+
+laburo gui_cerrar() : vacio {
+    ray_close_window()
+}
+
+laburo gui_debe_cerrar() : i64 {
+    devolver ray_window_should_close()
+}
+
+laburo gui_empezar_frame() : vacio {
+    ray_begin_drawing()
+}
+
+laburo gui_terminar_frame() : vacio {
+    ray_end_drawing()
+}
+
+laburo gui_limpiar_pantalla() : vacio {
+    ray_clear_background(30, 30, 30, 255)
+}
+
+laburo gui_escribir(mensaje: texto, x: i64, y: i64, tamano: i64) : vacio {
+    ray_draw_text(mensaje, x, y, tamano, 255, 255, 255, 255)
+}
+
+laburo gui_escribir_color(mensaje: texto, x: i64, y: i64, tamano: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_text(mensaje, x, y, tamano, r, g, b, 255)
+}
+
+laburo gui_rectangulo(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_rectangle(x, y, w, h, r, g, b, 255)
+}
+
+// ==========================================
+// 🖱️ INTERACCIÓN Y BOTONES
+// ==========================================
+laburo gui_mouse_en_area(x: i64, y: i64, w: i64, h: i64) : i64 {
+    crear mx: i64 = ray_get_mouse_x()
+    crear my: i64 = ray_get_mouse_y()
+    si mx >= x {
+        si mx <= (x + w) {
+            si my >= y {
+                si my <= (y + h) {
+                    devolver 1
+                }
+            }
+        }
+    }
+    devolver 0
+}
+
+laburo gui_boton(x: i64, y: i64, w: i64, h: i64, mensaje: texto) : i64 {
+    crear es_hover: i64 = gui_mouse_en_area(x, y, w, h)
+    si es_hover == 1 {
+        gui_rectangulo(x, y, w, h, 0, 150, 255)
+    } sino {
+        gui_rectangulo(x, y, w, h, 0, 100, 200)
+    }
+    crear len: i64 = longitud_texto(mensaje)
+    crear centro_x: i64 = x + (w / 2) - (len * 5)
+    crear centro_y: i64 = y + (h / 2) - 10
+    gui_escribir(mensaje, centro_x, centro_y, 20)
+    si es_hover == 1 {
+        si ray_is_mouse_pressed() == 1 {
+            devolver 1
+        }
+    }
+    devolver 0
+}
+
+// ==========================================
+// 🔢 FORMATEO DE NÚMEROS
+// ==========================================
+laburo formato_numero_entero(n: i64) : texto {
+    crear texto_base: texto = i64_a_texto(n)
+    crear td_base: i64 = td_desde_texto(texto_base)
+    crear len: i64 = td_longitud(td_base)
+    crear resultado: i64 = td_nuevo()
+    crear i: i64 = 0
+
+    mientras i < len {
+        crear c: i64 = td_obtener_char(td_base, i)
+        td_agregar_char(resultado, c)
+        
+        crear restantes: i64 = len - 1 - i
+        si restantes > 0 {
+            si restantes % 3 == 0 {
+                td_agregar_char(resultado, 46)
+            }
+        }
+        i = i + 1
+    }
+    td_liberar(td_base)
+    
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+// ==========================================
+// 📅 FORMATEO DE FECHAS
+// ==========================================
+laburo _pad_cero(n: i64) : texto {
+    si n < 10 {
+        crear td: i64 = td_nuevo()
+        td_agregar_char(td, 48)
+        crear copia: i64 = td_desde_texto(i64_a_texto(n))
+        td_agregar(td, td_como_texto(copia))
+        td_liberar(copia)
+        crear resultado: texto = texto_temporal(td_como_texto(td))
+        td_liberar(td)
+        devolver resultado
+    }
+    crear td: i64 = td_desde_texto(i64_a_texto(n))
+    crear resultado: texto = texto_temporal(td_como_texto(td))
+    td_liberar(td)
+    devolver resultado
+}
+
+laburo formato_fecha(timestamp: i64) : texto {
+    crear dia: texto = _pad_cero(fecha_parte(timestamp, 0))
+    crear mes: texto = _pad_cero(fecha_parte(timestamp, 1))
+    crear anio: i64 = fecha_parte(timestamp, 2)
+    
+    crear resultado: i64 = td_nuevo()
+    td_agregar(resultado, dia)
+    td_agregar_char(resultado, 47)
+    td_agregar(resultado, mes)
+    td_agregar_char(resultado, 47)
+    crear td_anio: i64 = td_desde_texto(i64_a_texto(anio))
+    td_agregar(resultado, td_como_texto(td_anio))
+    td_liberar(td_anio)
+    
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+laburo formato_fecha_hora(timestamp: i64) : texto {
+    crear fecha: texto = formato_fecha(timestamp)
+    crear hora: texto = _pad_cero(fecha_parte(timestamp, 3))
+    crear min: texto = _pad_cero(fecha_parte(timestamp, 4))
+    
+    crear resultado: i64 = td_desde_texto(fecha)
+    td_agregar_char(resultado, 32)
+    td_agregar(resultado, hora)
+    td_agregar_char(resultado, 58)
+    td_agregar(resultado, min)
+    
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+// ==========================================
+// 📊 FUNCIONES DE RECOLECCIÓN DE DATOS
+// ==========================================
+laburo contar_archivos_fi() : i64 {
+    crear lista: i64 = fs_listar_directorio(".")
+    crear total: i64 = 0
+    crear i: i64 = 0
+    crear cantidad: i64 = fs_lista_longitud(lista)
+    
+    mientras i < cantidad {
+        crear nombre: texto = fs_lista_nombre(lista, i)
+        crear td_nombre: i64 = td_desde_texto(nombre)
+        crear pos: i64 = td_buscar(td_nombre, ".fi")
+        si pos >= 0 {
+            total = total + 1
+        }
+        td_liberar(td_nombre)
+        i = i + 1
+    }
+    fs_lista_liberar(lista)
+    devolver total
+}
+
+laburo obtener_info_sistema() : texto {
+    crear resultado: texto = procesos_ejecutar("uname -s -r 2>/dev/null || echo 'Sistema no disponible'")
+    crear td: i64 = td_desde_texto(resultado)
+    crear len: i64 = td_longitud(td)
+    si len > 0 {
+        crear ultimo: i64 = td_obtener_char(td, len - 1)
+        si ultimo == 10 {
+            crear td_corto: i64 = td_substring(td, 0, len - 1)
+            // 🛡️ FIX: Usar texto_temporal() antes de liberar
+            resultado = texto_temporal(td_como_texto(td_corto))
+            td_liberar(td_corto)
+        }
+    }
+    td_liberar(td)
+    devolver resultado
+}
+
+// ==========================================
+// 🚀 PROGRAMA PRINCIPAL
+// ==========================================
+laburo inicio() : vacio {
+    gui_iniciar(900, 650, "Fierro Studio - Demo Integrado H2")
+    
+    crear btn_refrescar_x: i64 = 50
+    crear btn_refrescar_y: i64 = 580
+    crear btn_salir_x: i64 = 750
+    crear btn_salir_y: i64 = 580
+    crear btn_w: i64 = 100
+    crear btn_h: i64 = 40
+    
+    crear contador_refrescos: i64 = 0
+    crear info_sistema: texto = obtener_info_sistema()
+    
+    imprimir_texto("🚀 Demo Integrado iniciado. Presiona ESC o cierra la ventana para salir.")
+    
+    mientras gui_debe_cerrar() == 0 {
+        gui_empezar_frame()
+        gui_limpiar_pantalla()
+        
+        // Título principal
+        gui_escribir_color("=== FIERRO STUDIO - DEMO INTEGRADO H2 ===", 180, 20, 24, 0, 200, 255)
+        gui_escribir_color("Horizonte 2: Consolidación de librerías", 240, 50, 16, 150, 150, 150)
+        
+        // Línea separadora
+        gui_rectangulo(50, 80, 800, 2, 100, 100, 100)
+        
+        // --- Sección 1: Sistema ---
+        gui_escribir_color("--- SISTEMA (procesos.fi) ---", 50, 100, 18, 0, 255, 100)
+        gui_escribir("Kernel: ", 50, 130, 16)
+        gui_escribir_color(info_sistema, 120, 130, 16, 255, 255, 0)
+        
+        // --- Sección 2: Archivos ---
+        gui_escribir_color("--- ARCHIVOS .fi (sistema_archivos.fi) ---", 50, 160, 18, 0, 255, 100)
+        crear lista_archivos: i64 = fs_listar_directorio(".")
+        crear cantidad_archivos: i64 = fs_lista_longitud(lista_archivos)
+        crear texto_cantidad: texto = formato_numero_entero(cantidad_archivos)
+        crear etiqueta: i64 = td_nuevo()
+        td_agregar(etiqueta, "Total de elementos en directorio: ")
+        crear td_cant: i64 = td_desde_texto(texto_cantidad)
+        td_agregar(etiqueta, td_como_texto(td_cant))
+        td_liberar(td_cant)
+        gui_escribir(td_como_texto(etiqueta), 50, 190, 16)
+        td_liberar(etiqueta)
+        
+        // Listar primeros 8 archivos
+        crear y_lista: i64 = 215
+        crear i_lista: i64 = 0
+        crear max_lista: i64 = 8
+        si cantidad_archivos < max_lista {
+            max_lista = cantidad_archivos
+        }
+        mientras i_lista < max_lista {
+            crear nombre_archivo: texto = fs_lista_nombre(lista_archivos, i_lista)
+            crear td_nombre: i64 = td_desde_texto(nombre_archivo)
+            crear prefijo: i64 = td_nuevo()
+            td_agregar(prefijo, "  - ")
+            td_agregar(prefijo, td_como_texto(td_nombre))
+            gui_escribir(td_como_texto(prefijo), 60, y_lista, 14)
+            td_liberar(prefijo)
+            td_liberar(td_nombre)
+            y_lista = y_lista + 20
+            i_lista = i_lista + 1
+        }
+        fs_lista_liberar(lista_archivos)
+        
+        // --- Sección 3: Fecha y Hora ---
+        gui_escribir_color("--- FECHA Y HORA (formato.fi) ---", 50, 380, 18, 0, 255, 100)
+        crear ahora: i64 = tiempo_unix()
+        crear fecha_formateada: texto = formato_fecha(ahora)
+        crear hora_formateada: texto = formato_fecha_hora(ahora)
+        gui_escribir("Fecha: ", 50, 410, 16)
+        gui_escribir_color(fecha_formateada, 120, 410, 16, 255, 255, 0)
+        gui_escribir("Hora: ", 50, 435, 16)
+        gui_escribir_color(hora_formateada, 120, 435, 16, 255, 255, 0)
+        
+        // --- Sección 4: Estadísticas ---
+        gui_escribir_color("--- ESTADÍSTICAS ---", 50, 470, 18, 0, 255, 100)
+        crear cant_fi: i64 = contar_archivos_fi()
+        crear td_cant_fi: i64 = td_desde_texto(i64_a_texto(cant_fi))
+        crear etiqueta_fi: i64 = td_nuevo()
+        td_agregar(etiqueta_fi, "Archivos .fi encontrados: ")
+        td_agregar(etiqueta_fi, td_como_texto(td_cant_fi))
+        gui_escribir(td_como_texto(etiqueta_fi), 50, 500, 16)
+        td_liberar(etiqueta_fi)
+        td_liberar(td_cant_fi)
+        
+        crear td_refrescos: i64 = td_desde_texto(i64_a_texto(contador_refrescos))
+        crear etiqueta_ref: i64 = td_nuevo()
+        td_agregar(etiqueta_ref, "Refrescos de pantalla: ")
+        td_agregar(etiqueta_ref, td_como_texto(td_refrescos))
+        gui_escribir(td_como_texto(etiqueta_ref), 50, 525, 16)
+        td_liberar(etiqueta_ref)
+        td_liberar(td_refrescos)
+        
+        // --- Sección 5: Centinela ---
+        gui_escribir_color("--- CENTINELA FIERRO (memoria) ---", 50, 555, 18, 0, 255, 100)
+        crear td_vivos: i64 = td_desde_texto(i64_a_texto(memoria_vivos_textos()))
+        crear td_bytes: i64 = td_desde_texto(i64_a_texto(memoria_bytes_usados()))
+        crear etiqueta_mem: i64 = td_nuevo()
+        td_agregar(etiqueta_mem, "Textos vivos: ")
+        td_agregar(etiqueta_mem, td_como_texto(td_vivos))
+        td_agregar(etiqueta_mem, "  |  Bytes usados: ")
+        td_agregar(etiqueta_mem, td_como_texto(td_bytes))
+        gui_escribir(td_como_texto(etiqueta_mem), 50, 580, 14)
+        td_liberar(etiqueta_mem)
+        td_liberar(td_vivos)
+        td_liberar(td_bytes)
+        
+        // Botones interactivos
+        si gui_boton(btn_refrescar_x, btn_refrescar_y, btn_w, btn_h, "REFRESH") == 1 {
+            contador_refrescos = contador_refrescos + 1
+        }
+        
+        // 🛡️ FIX CRÍTICO: Botón SALIR con devolver inmediato
+        si gui_boton(btn_salir_x, btn_salir_y, btn_w, btn_h, "SALIR") == 1 {
+            // Reporte de memoria ANTES de cerrar (el flag evita doble ejecución)
+            memoria_reporte()
+            gui_cerrar()
+            // Mensaje de despedida
+            imprimir_texto("👋 Demo integrado finalizado correctamente (botón SALIR).")
+            // 🛡️ FIX: Salir inmediatamente de la función, no continuar el loop
+            devolver
+        }
+        
+        // Footer
+        gui_escribir_color("Presiona ESC o cierra la ventana para salir", 220, 630, 12, 100, 100, 100)
+        
+        gui_terminar_frame()
+    }
+    
+    // Cierre por ESC o cruz de la ventana
+    memoria_reporte()
+    gui_cerrar()
+    imprimir_texto("👋 Demo integrado finalizado correctamente (ESC/cruz).")
+}

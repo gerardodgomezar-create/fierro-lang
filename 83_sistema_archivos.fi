@@ -1,0 +1,99 @@
+// ==========================================
+// 🧪 PRUEBA DE SISTEMA DE ARCHIVOS
+// Horizonte 2 · lib/sistema_archivos.fi
+// ==========================================
+
+usar "lib/sistema_archivos.fi"
+usar "lib/cadenas.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== SISTEMA DE ARCHIVOS · HORIZONTE 2 ===")
+    imprimir_texto("")
+    
+    // 1. Ruta actual
+    imprimir_texto("--- Ruta actual ---")
+    crear cwd: texto = fs_ruta_actual()
+    imprimir_texto(cwd)
+    imprimir_texto("")
+    
+    // 2. Listar directorio actual
+    imprimir_texto("--- Listar directorio actual ---")
+    fs_mostrar_directorio(cwd)
+    
+    // 3. Filtrar archivos .fi
+    imprimir_texto("--- Archivos .fi en el directorio ---")
+    crear handle_fi: i64 = fs_listar_directorio(cwd)
+    si handle_fi != 0 {
+        crear total: i64 = fs_longitud(handle_fi)
+        crear i: i64 = 0
+        crear encontrados: i64 = 0
+        mientras i < total {
+            crear nombre: texto = fs_nombre_en(handle_fi, i)
+            // Verificar si termina con ".fi"
+            crear len: i64 = longitud_texto(nombre)
+            si len >= 3 {
+                crear sufijo: i64 = td_substring(td_desde_texto(nombre), len - 3, len)
+                si td_como_texto(sufijo) == ".fi" {
+                    imprimir_texto("  ✅ ")
+                    imprimir_texto(nombre)
+                    encontrados = encontrados + 1
+                }
+                td_liberar(sufijo)
+            }
+            i = i + 1
+        }
+        imprimir_texto("")
+        imprimir_texto("Total de archivos .fi encontrados: ")
+        // Usamos una variable temporal para mostrar el número
+        crear msg: i64 = td_nuevo()
+        // (no tenemos i64_a_texto aquí, así que lo dejamos así)
+        td_liberar(msg)
+        fs_liberar(handle_fi)
+    }
+    
+    // 4. Verificar existencia
+    imprimir_texto("--- Verificar existencia ---")
+    si fs_existe(cwd) == 1 {
+        imprimir_texto("  ✅ El directorio actual existe")
+    }
+    si fs_existe("lib/sistema_archivos.fi") == 1 {
+        imprimir_texto("  ✅ lib/sistema_archivos.fi existe")
+    }
+    si fs_existe("archivo_inexistente.xyz") == 0 {
+        imprimir_texto("  ✅ archivo_inexistente.xyz NO existe (correcto)")
+    }
+    imprimir_texto("")
+    
+    // 5. Leer un archivo .fi y mostrar sus líneas
+    imprimir_texto("--- Leer lib/expresiones.fi (primeras 5 líneas) ---")
+    crear lineas: i64 = archivo_leer_lineas("lib/expresiones.fi")
+    crear total_lineas: i64 = lista_longitud_i64(lineas)
+    crear j: i64 = 0
+    mientras j < total_lineas & j < 5 {
+        crear linea_td: i64 = lista_obtener_i64(lineas, j)
+        crear linea: texto = td_como_texto(linea_td)
+        // Mostrar número de línea
+        imprimir_texto("  ")
+        imprimir_texto(linea)
+        j = j + 1
+    }
+    imprimir_texto("  ... (")
+    // Mostrar total
+    imprimir_texto(" líneas en total)")
+    imprimir_texto("")
+    
+    // 6. Crear carpeta de prueba
+    imprimir_texto("--- Crear carpeta de prueba ---")
+    si fs_crear_carpeta("prueba_fierro") == 1 {
+        imprimir_texto("  ✅ Carpeta 'prueba_fierro' creada")
+    } sino {
+        imprimir_texto("  ⚠️  La carpeta ya existía o hubo error")
+    }
+    imprimir_texto("")
+    
+    // 7. Listar la carpeta lib/
+    imprimir_texto("--- Contenido de lib/ ---")
+    fs_mostrar_directorio("lib")
+    
+    imprimir_texto("🎉 Sistema de archivos verificado.")
+}

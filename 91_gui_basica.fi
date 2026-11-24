@@ -1,0 +1,143 @@
+// ==========================================
+// 🖥️ 91_GUI_BASICA.FI
+// Prueba de la librería GUI básica de Fierro
+// Horizonte 2 · Paso 1: Consolidación
+// Archivo autocontenido (sin 'usar')
+// ==========================================
+
+// --- Declaraciones del runtime C (Raylib) ---
+externo laburo ray_init_window(ancho: i64, alto: i64, titulo: texto) : vacio
+externo laburo ray_window_should_close() : i64
+externo laburo ray_begin_drawing() : vacio
+externo laburo ray_end_drawing() : vacio
+externo laburo ray_clear_background(r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_draw_text(mensaje: texto, x: i64, y: i64, size: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_close_window() : vacio
+externo laburo ray_draw_rectangle(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_get_mouse_x() : i64
+externo laburo ray_get_mouse_y() : i64
+externo laburo ray_is_mouse_pressed() : i64
+
+// ==========================================
+// 🎨 FUNCIONES HELPER DE GUI BÁSICA
+// ==========================================
+
+laburo gui_iniciar(ancho: i64, alto: i64, titulo: texto) : vacio {
+    ray_init_window(ancho, alto, titulo)
+}
+
+laburo gui_cerrar() : vacio {
+    ray_close_window()
+}
+
+laburo gui_debe_cerrar() : i64 {
+    devolver ray_window_should_close()
+}
+
+laburo gui_empezar_frame() : vacio {
+    ray_begin_drawing()
+}
+
+laburo gui_terminar_frame() : vacio {
+    ray_end_drawing()
+}
+
+laburo gui_limpiar_pantalla() : vacio {
+    ray_clear_background(30, 30, 30, 255)
+}
+
+laburo gui_limpiar_pantalla_color(r: i64, g: i64, b: i64) : vacio {
+    ray_clear_background(r, g, b, 255)
+}
+
+laburo gui_escribir(mensaje: texto, x: i64, y: i64, tamano: i64) : vacio {
+    ray_draw_text(mensaje, x, y, tamano, 255, 255, 255, 255)
+}
+
+laburo gui_escribir_color(mensaje: texto, x: i64, y: i64, tamano: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_text(mensaje, x, y, tamano, r, g, b, 255)
+}
+
+laburo gui_rectangulo(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_rectangle(x, y, w, h, r, g, b, 255)
+}
+
+// ==========================================
+// 🖱️ INTERACCIÓN Y BOTONES
+// ==========================================
+
+laburo gui_mouse_en_area(x: i64, y: i64, w: i64, h: i64) : i64 {
+    crear mx: i64 = ray_get_mouse_x()
+    crear my: i64 = ray_get_mouse_y()
+    si mx >= x {
+        si mx <= (x + w) {
+            si my >= y {
+                si my <= (y + h) {
+                    devolver 1
+                }
+            }
+        }
+    }
+    devolver 0
+}
+
+laburo gui_boton(x: i64, y: i64, w: i64, h: i64, mensaje: texto) : i64 {
+    crear es_hover: i64 = gui_mouse_en_area(x, y, w, h)
+    si es_hover == 1 {
+        gui_rectangulo(x, y, w, h, 0, 150, 255)
+    } sino {
+        gui_rectangulo(x, y, w, h, 0, 100, 200)
+    }
+    crear len: i64 = longitud_texto(mensaje)
+    crear centro_x: i64 = x + (w / 2) - (len * 5)
+    crear centro_y: i64 = y + (h / 2) - 10
+    gui_escribir(mensaje, centro_x, centro_y, 20)
+    si es_hover == 1 {
+        si ray_is_mouse_pressed() == 1 {
+            devolver 1
+        }
+    }
+    devolver 0
+}
+
+// ==========================================
+// 🚀 PROGRAMA PRINCIPAL
+// ==========================================
+laburo inicio() : vacio {
+    gui_iniciar(800, 600, "Fierro Studio - GUI Basica")
+
+    crear clics: i64 = 0
+    crear btn_x: i64 = 300
+    crear btn_y: i64 = 280
+    crear btn_w: i64 = 200
+    crear btn_h: i64 = 50
+
+    mientras gui_debe_cerrar() == 0 {
+        gui_empezar_frame()
+        gui_limpiar_pantalla()
+
+        // Título principal
+        gui_escribir_color("=== PRUEBA DE GUI BASICA ===", 230, 40, 24, 0, 200, 255)
+        gui_escribir_color("Horizonte 2 - Paso 1: Consolidacion", 220, 80, 16, 150, 150, 150)
+
+        // Instrucciones
+        gui_escribir("Haz clic en el boton azul para incrementar el contador", 180, 140, 16)
+
+        // Botón interactivo
+        si gui_boton(btn_x, btn_y, btn_w, btn_h, "CLICK ME") == 1 {
+            clics = clics + 1
+        }
+
+        // Mostrar contador en pantalla
+        gui_escribir("Clics totales:", 340, 360, 20)
+        crear texto_contador: texto = i64_a_texto(clics)
+        gui_escribir_color(texto_contador, 390, 390, 32, 0, 255, 100)
+
+        // Footer
+        gui_escribir_color("Presiona ESC o cierra la ventana para salir", 200, 560, 14, 100, 100, 100)
+
+        gui_terminar_frame()
+    }
+
+    gui_cerrar()
+}

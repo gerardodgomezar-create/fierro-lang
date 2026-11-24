@@ -1,0 +1,110 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/mapa.fi"
+usar "stdlib/texto.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== HASHMAP NATIVO ===")
+    
+    probar "Crear y tamano" {
+        crear m: texto = mapa_vacio()
+        afirmar mapa_cantidad(m) == 0
+        mapa_destruir(m)
+    }
+    
+    probar "Insertar y obtener numeros" {
+        crear m: texto = mapa_vacio()
+        mapa_agregar_numero(m, "edad", 45)
+        mapa_agregar_numero(m, "anio", 2026)
+        
+        afirmar mapa_obtener_numero(m, "edad") == 45
+        afirmar mapa_obtener_numero(m, "anio") == 2026
+        afirmar mapa_cantidad(m) == 2
+        
+        mapa_destruir(m)
+    }
+    
+    probar "Insertar y obtener textos" {
+        crear m: texto = mapa_vacio()
+        mapa_agregar_texto(m, "nombre", "Gerardo")
+        mapa_agregar_texto(m, "lenguaje", "Fierro")
+        
+        crear nom: texto = mapa_obtener_cadena(m, "nombre")
+        afirmar texto_contiene(nom, "Gerardo") == 1
+        texto_liberar(nom)
+        
+        crear len: texto = mapa_obtener_cadena(m, "lenguaje")
+        afirmar texto_contiene(len, "Fierro") == 1
+        texto_liberar(len)
+        
+        mapa_destruir(m)
+    }
+    
+    probar "Contiene clave" {
+        crear m: texto = mapa_vacio()
+        mapa_agregar_numero(m, "x", 100)
+        
+        afirmar mapa_tiene(m, "x") == 1
+        afirmar mapa_tiene(m, "y") == 0
+        
+        mapa_destruir(m)
+    }
+    
+    probar "Eliminar clave" {
+        crear m: texto = mapa_vacio()
+        mapa_agregar_numero(m, "a", 1)
+        mapa_agregar_numero(m, "b", 2)
+        afirmar mapa_cantidad(m) == 2
+        
+        mapa_quitar(m, "a")
+        afirmar mapa_cantidad(m) == 1
+        afirmar mapa_tiene(m, "a") == 0
+        afirmar mapa_tiene(m, "b") == 1
+        
+        mapa_destruir(m)
+    }
+    
+    probar "Actualizar valor existente" {
+        crear m: texto = mapa_vacio()
+        mapa_agregar_numero(m, "contador", 1)
+        afirmar mapa_obtener_numero(m, "contador") == 1
+        
+        mapa_agregar_numero(m, "contador", 42)
+        afirmar mapa_obtener_numero(m, "contador") == 42
+        afirmar mapa_cantidad(m) == 1
+        
+        mapa_destruir(m)
+    }
+    
+    probar "Stress test con 10 claves" {
+        crear m: texto = mapa_vacio()
+        crear i: i64 = 0
+        mientras i < 10 {
+            crear td: texto = texto_nuevo()
+            texto_agregar(td, "clave_")
+            si i == 0 { texto_agregar(td, "0") }
+            si i == 1 { texto_agregar(td, "1") }
+            si i == 2 { texto_agregar(td, "2") }
+            si i == 3 { texto_agregar(td, "3") }
+            si i == 4 { texto_agregar(td, "4") }
+            si i == 5 { texto_agregar(td, "5") }
+            si i == 6 { texto_agregar(td, "6") }
+            si i == 7 { texto_agregar(td, "7") }
+            si i == 8 { texto_agregar(td, "8") }
+            si i == 9 { texto_agregar(td, "9") }
+            mapa_agregar_numero(m, texto_como_texto(td), i * 10)
+            texto_liberar(td)
+            i = i + 1
+        }
+        afirmar mapa_cantidad(m) == 10
+        afirmar mapa_obtener_numero(m, "clave_0") == 0
+        afirmar mapa_obtener_numero(m, "clave_5") == 50
+        afirmar mapa_obtener_numero(m, "clave_9") == 90
+        
+        mapa_destruir(m)
+    }
+    
+    imprimir_texto("=== TODOS LOS TESTS DE MAPA PASARON ===")
+    devolver 0
+}

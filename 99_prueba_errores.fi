@@ -1,0 +1,35 @@
+// ==========================================
+// 🧪 PRUEBA DEL TYPE CHECKER FASE 1
+// Debe reportar 5 errores antes de compilar
+// ==========================================
+
+laburo duplicada() : i64 {
+    crear x: i64 = 5
+    crear x: i64 = 10
+    devolver x
+}
+
+laburo no_declarada() : i64 {
+    crear resultado: i64 = y
+    devolver resultado
+}
+
+laburo funcion_inexistente() : i64 {
+    crear r: i64 = esta_no_existe(42)
+    devolver r
+}
+
+laburo sin_retorno() : i64 {
+    crear z: i64 = 1
+}
+
+laburo scope_fugado() : i64 {
+    si 1 == 1 {
+        crear oculta: i64 = 99
+    }
+    devolver oculta
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("Si ves esto, el type checker NO está funcionando")
+}

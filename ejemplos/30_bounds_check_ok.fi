@@ -1,0 +1,52 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== BOUNDS CHECKING - CASOS VALIDOS ===")
+    
+    probar "Accesos a indices validos" {
+        crear arr: [i64, 5]
+        arr[0] = 10
+        arr[1] = 20
+        arr[2] = 30
+        arr[3] = 40
+        arr[4] = 50
+        
+        afirmar arr[0] == 10
+        afirmar arr[1] == 20
+        afirmar arr[2] == 30
+        afirmar arr[3] == 40
+        afirmar arr[4] == 50
+        
+        // Suma total
+        crear suma: i64 = arr[0] + arr[1] + arr[2] + arr[3] + arr[4]
+        afirmar suma == 150
+    }
+    
+    probar "Accesos con variables como indice" {
+        crear arr: [i64, 5]
+        desde i = 0 hasta 4 {
+            arr[i] = i * 10
+        }
+        
+        afirmar arr[0] == 0
+        afirmar arr[1] == 10
+        afirmar arr[2] == 20
+        afirmar arr[3] == 30
+        afirmar arr[4] == 40
+    }
+    
+    probar "Array pasado por referencia" {
+        crear arr: [i64, 3]
+        arr[0] = 100
+        arr[1] = 200
+        arr[2] = 300
+        
+        // Leer desde array
+        crear x: i64 = arr[0] + arr[2]
+        afirmar x == 400
+    }
+    
+    imprimir_texto("=== TODOS LOS ACCESOS VALIDOS PASARON ===")
+    devolver 0
+}

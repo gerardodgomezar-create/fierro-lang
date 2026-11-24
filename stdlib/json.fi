@@ -1,0 +1,346 @@
+usar "stdlib/texto.fi"
+
+// ==========================================
+// CONVERSORES DE TIPOS
+// ==========================================
+
+laburo json_a_i64(t: texto) : i64 {
+    crear res: i64 = 0
+    crear len: i64 = texto_longitud(t)
+    crear i: i64 = 0
+    crear negativo: i64 = 0
+    
+    si len > 0 {
+        si texto_char_en(t, 0) == 45 {
+            negativo = 1
+            i = 1
+        }
+    }
+    
+    mientras i < len {
+        crear c: i64 = texto_char_en(t, i)
+        si (c >= 48) & (c <= 57) {
+            res = (res * 10) + (c - 48)
+        }
+        i = i + 1
+    }
+    
+    si negativo == 1 { res = 0 - res }
+    devolver res
+}
+
+laburo json_a_bool(t: texto) : i64 {
+    crear len: i64 = texto_longitud(t)
+    si len == 4 {
+        si (texto_char_en(t, 0) == 116) & (texto_char_en(t, 1) == 114) & (texto_char_en(t, 2) == 117) & (texto_char_en(t, 3) == 101) {
+            devolver 1
+        }
+    }
+    devolver 0
+}
+
+// ==========================================
+// EXTRACCIÓN SIMPLE (UNA SOLA CLAVE)
+// ==========================================
+
+laburo json_extraer_clave_simple(json: texto, clave: texto) : texto {
+    crear patron: texto = texto_nuevo()
+    texto_agregar_char(patron, 34)
+    texto_agregar(patron, texto_como_texto(clave))
+    texto_agregar_char(patron, 34)
+    texto_agregar_char(patron, 58)
+    
+    crear pos: i64 = texto_buscar(json, texto_como_texto(patron))
+    texto_liberar(patron)
+    
+    si pos == -1 {
+        devolver texto_nuevo()
+    }
+    
+    crear len_json: i64 = texto_longitud(json)
+    crear i: i64 = pos + texto_longitud(clave) + 3
+    
+    // Saltar espacios (seguro porque verificamos i < len_json ANTES de acceder)
+    crear seguir: i64 = 1
+    mientras seguir == 1 {
+        si i >= len_json {
+            seguir = 0
+        } sino {
+            crear c: i64 = texto_char_en(json, i)
+            si (c == 32) | (c == 10) | (c == 13) | (c == 9) {
+                i = i + 1
+            } sino {
+                seguir = 0
+            }
+        }
+    }
+    
+    si i >= len_json {
+        devolver texto_nuevo()
+    }
+    
+    crear inicio_valor: i64 = i
+    crear fin_valor: i64 = i
+    crear c_inicio: i64 = texto_char_en(json, inicio_valor)
+    
+    si c_inicio == 34 {
+        fin_valor = inicio_valor + 1
+        crear encontrado: i64 = 0
+        mientras encontrado == 0 {
+            si fin_valor >= len_json {
+                encontrado = 1
+            } sino {
+                si texto_char_en(json, fin_valor) == 34 {
+                    encontrado = 1
+                    fin_valor = fin_valor + 1
+                } sino {
+                    fin_valor = fin_valor + 1
+                }
+            }
+        }
+    } sino {
+        crear profundidad: i64 = 0
+        crear encontrado: i64 = 0
+        mientras encontrado == 0 {
+            si fin_valor >= len_json {
+                encontrado = 1
+            } sino {
+                crear c: i64 = texto_char_en(json, fin_valor)
+                si (c == 123) | (c == 91) { profundidad = profundidad + 1 }
+                si (c == 125) | (c == 93) { profundidad = profundidad - 1 }
+                
+                si profundidad == 0 {
+                    si (c == 44) | (c == 125) | (c == 93) {
+                        encontrado = 1
+                    } sino {
+                        fin_valor = fin_valor + 1
+                    }
+                } sino {
+                    fin_valor = fin_valor + 1
+                }
+            }
+        }
+    }
+    
+    si fin_valor > len_json {
+        fin_valor = len_json
+    }
+    
+    devolver texto_substring(json, inicio_valor, fin_valor)
+}
+
+// ==========================================
+// NAVEGACIÓN POR RUTA
+// ==========================================
+
+laburo json_obtener_ruta(json: texto, ruta: texto) : texto {
+    crear actual: texto = texto_desde(texto_como_texto(json))
+    crear len_ruta: i64 = texto_longitud(ruta)
+    crear pos: i64 = 0
+    
+    mientras pos < len_ruta {
+        crear inicio_segmento: i64 = pos
+        crear fin_segmento: i64 = len_ruta
+        crear i: i64 = pos
+        
+        // Buscar siguiente delimitador (. o [)
+        crear buscando: i64 = 1
+        mientras buscando == 1 {
+            si i >= len_ruta {
+                buscando = 0
+            } sino {
+                crear c: i64 = texto_char_en(ruta, i)
+                si (c == 46) | (c == 91) {
+                    fin_segmento = i
+                    buscando = 0
+                } sino {
+                    i = i + 1
+                }
+            }
+        }
+        
+        crear nombre_segmento: texto = texto_substring(ruta, inicio_segmento, fin_segmento)
+        crear nuevo_actual: texto = json_extraer_clave_simple(actual, nombre_segmento)
+        texto_liberar(actual)
+        texto_liberar(nombre_segmento)
+        actual = nuevo_actual
+        
+        // 🛡️ CORTOCIRCUITO: Verificar si hay [ usando si anidados
+        crear hay_corchete: i64 = 0
+        si fin_segmento < len_ruta {
+            si texto_char_en(ruta, fin_segmento) == 91 {
+                hay_corchete = 1
+            }
+        }
+        
+        si hay_corchete == 1 {
+            pos = fin_segmento + 1
+            crear inicio_idx: i64 = pos
+            
+            // Buscar ]
+            crear buscando_cierre: i64 = 1
+            mientras buscando_cierre == 1 {
+                si pos >= len_ruta {
+                    buscando_cierre = 0
+                } sino {
+                    si texto_char_en(ruta, pos) == 93 {
+                        buscando_cierre = 0
+                    } sino {
+                        pos = pos + 1
+                    }
+                }
+            }
+            
+            crear str_idx: texto = texto_substring(ruta, inicio_idx, pos)
+            crear idx: i64 = json_a_i64(str_idx)
+            texto_liberar(str_idx)
+            
+            crear len_actual: i64 = texto_longitud(actual)
+            crear contador: i64 = 0
+            crear i_arr: i64 = 1
+            crear encontrado_elem: i64 = 0
+            
+            mientras i_arr < len_actual {
+                si encontrado_elem == 1 {
+                    i_arr = len_actual
+                } sino {
+                    si contador == idx {
+                        crear inicio_elem: i64 = i_arr
+                        crear fin_elem: i64 = i_arr
+                        crear profundidad: i64 = 0
+                        crear en_string: i64 = 0
+                        crear encontrado_fin: i64 = 0
+                        
+                        mientras encontrado_fin == 0 {
+                            si fin_elem >= len_actual {
+                                encontrado_fin = 1
+                            } sino {
+                                crear c: i64 = texto_char_en(actual, fin_elem)
+                                si en_string == 1 {
+                                    si c == 34 { en_string = 0 }
+                                } sino {
+                                    si c == 34 {
+                                        en_string = 1
+                                    } sino {
+                                        si (c == 123) | (c == 91) { profundidad = profundidad + 1 }
+                                        si (c == 125) | (c == 93) { profundidad = profundidad - 1 }
+                                        
+                                        si profundidad == 0 {
+                                            si (c == 44) | (c == 93) {
+                                                encontrado_fin = 1
+                                            } sino {
+                                                fin_elem = fin_elem + 1
+                                            }
+                                        } sino {
+                                            fin_elem = fin_elem + 1
+                                        }
+                                    }
+                                }
+                                si encontrado_fin == 0 {
+                                    fin_elem = fin_elem + 1
+                                }
+                            }
+                        }
+                        
+                        si fin_elem > len_actual {
+                            fin_elem = len_actual
+                        }
+                        
+                        crear elemento: texto = texto_substring(actual, inicio_elem, fin_elem)
+                        texto_liberar(actual)
+                        actual = elemento
+                        encontrado_elem = 1
+                    } sino {
+                        // Saltar al siguiente elemento
+                        crear profundidad: i64 = 0
+                        crear en_string: i64 = 0
+                        crear saltando: i64 = 1
+                        
+                        mientras saltando == 1 {
+                            si i_arr >= len_actual {
+                                saltando = 0
+                            } sino {
+                                crear c: i64 = texto_char_en(actual, i_arr)
+                                si en_string == 1 {
+                                    si c == 34 { en_string = 0 }
+                                } sino {
+                                    si c == 34 {
+                                        en_string = 1
+                                    } sino {
+                                        si (c == 123) | (c == 91) { profundidad = profundidad + 1 }
+                                        si (c == 125) | (c == 93) { profundidad = profundidad - 1 }
+                                        
+                                        si profundidad == 0 {
+                                            si c == 44 {
+                                                saltando = 0
+                                            } sino {
+                                                i_arr = i_arr + 1
+                                            }
+                                        } sino {
+                                            i_arr = i_arr + 1
+                                        }
+                                    }
+                                }
+                                si saltando == 1 {
+                                    i_arr = i_arr + 1
+                                }
+                            }
+                        }
+                        contador = contador + 1
+                    }
+                }
+            }
+            
+            pos = pos + 1
+            
+            // 🛡️ CORTOCIRCUITO: Verificar si hay . usando si anidados
+            crear hay_punto: i64 = 0
+            si pos < len_ruta {
+                si texto_char_en(ruta, pos) == 46 {
+                    hay_punto = 1
+                }
+            }
+            si hay_punto == 1 {
+                pos = pos + 1
+            }
+        } sino {
+            pos = fin_segmento + 1
+        }
+    }
+    
+    devolver actual
+}
+
+// ==========================================
+// FUNCIONES DE CONVENIENCIA
+// ==========================================
+
+laburo json_obtener_texto(ruta: texto, json: texto) : texto {
+    crear crudo: texto = json_obtener_ruta(json, ruta)
+    crear len: i64 = texto_longitud(crudo)
+    
+    si len >= 2 {
+        si texto_char_en(crudo, 0) == 34 {
+            si texto_char_en(crudo, len - 1) == 34 {
+                crear limpio: texto = texto_substring(crudo, 1, len - 1)
+                texto_liberar(crudo)
+                devolver limpio
+            }
+        }
+    }
+    devolver crudo
+}
+
+laburo json_obtener_i64(ruta: texto, json: texto) : i64 {
+    crear crudo: texto = json_obtener_ruta(json, ruta)
+    crear res: i64 = json_a_i64(crudo)
+    texto_liberar(crudo)
+    devolver res
+}
+
+laburo json_obtener_bool(ruta: texto, json: texto) : i64 {
+    crear crudo: texto = json_obtener_ruta(json, ruta)
+    crear res: i64 = json_a_bool(crudo)
+    texto_liberar(crudo)
+    devolver res
+}

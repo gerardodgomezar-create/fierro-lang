@@ -1,0 +1,69 @@
+// ==========================================
+// 🖥️ 90_PRUEBA_GUI.FI
+// Prueba de capacidades gráficas básicas (Raylib)
+// ==========================================
+
+// Usar la librería que ya tiene las declaraciones correctas
+usar "lib/gui_extra.fi"
+
+laburo inicio() : vacio {
+    crear ancho: i64 = 800
+    crear alto: i64 = 600
+    ray_init_window(ancho, alto, "Prueba GUI Fierro - Horizonte 2")
+
+    crear clics: i64 = 0
+    crear btn_x: i64 = 300
+    crear btn_y: i64 = 250
+    crear btn_w: i64 = 200
+    crear btn_h: i64 = 50
+
+    imprimir_texto("✅ Ventana GUI iniciada. Haz clic en el botón azul.")
+    imprimir_texto("ℹ️  La consola mostrará el contador de clics.")
+
+    mientras ray_window_should_close() == 0 {
+        ray_begin_drawing()
+        
+        // Fondo gris oscuro
+        ray_clear_background(40, 40, 40, 255)
+
+        // Obtener posición del mouse
+        crear mx: i64 = ray_get_mouse_x()
+        crear my: i64 = ray_get_mouse_y()
+        
+        // Detectar si el mouse está sobre el botón
+        crear es_hover: i64 = 0
+        si mx >= btn_x {
+            si mx <= (btn_x + btn_w) {
+                si my >= btn_y {
+                    si my <= (btn_y + btn_h) {
+                        es_hover = 1
+                        si ray_is_mouse_pressed() == 1 {
+                            clics = clics + 1
+                            imprimir_texto("🖱️  ¡Botón presionado! Contador total: ")
+                            imprimir_i64(clics)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dibujar el botón (cambia de color si el mouse está encima)
+        si es_hover == 1 {
+            // Azul claro (hover)
+            ray_draw_rectangle(btn_x, btn_y, btn_w, btn_h, 0, 150, 255, 255)
+        } sino {
+            // Azul oscuro (normal)
+            ray_draw_rectangle(btn_x, btn_y, btn_w, btn_h, 0, 80, 200, 255)
+        }
+
+        // Texto centrado dentro del botón
+        ray_draw_text("CLICK ME", 335, 265, 20, 255, 255, 255, 255)
+        
+        // Texto de instrucciones en la parte superior
+        ray_draw_text("Haz clic en el rectangulo azul", 260, 150, 20, 200, 200, 200, 255)
+
+        ray_end_drawing()
+    }
+    
+    imprimir_texto("👋 Ventana cerrada. Programa finalizado correctamente.")
+}

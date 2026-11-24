@@ -1,0 +1,10 @@
+// ==========================================
+// 🎨 LIBRERÍA DE GUI AVANZADA (Raygui)
+// Horizonte 2 · Controles interactivos nativos
+// ==========================================
+
+externo laburo gui_boton(x: i64, y: i64, w: i64, h: i64, texto: texto) : i64
+externo laburo gui_toggle(x: i64, y: i64, w: i64, h: i64, texto: texto, activo: i64) : i64
+externo laburo gui_slider(x: i64, y: i64, w: i64, h: i64, texto_izq: texto, texto_der: texto, valor: f64, min_val: f64, max_val: f64) : f64
+externo laburo gui_label(x: i64, y: i64, w: i64, h: i64, texto: texto) : vacio
+externo laburo gui_progress_bar(x: i64, y: i64, w: i64, h: i64, texto_izq: texto, texto_der: texto, valor: f64, min_val: f64, max_val: f64) : vacio

@@ -1,0 +1,43 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+// API de Ed25519 en Fierro
+externo laburo fierro_ed25519_generar_claves(semilla: [u64, 4], publica: [u64, 4], privada: [u64, 4]) : vacio
+externo laburo fierro_ed25519_firmar(mensaje: texto, privada: [u64, 4], firma: [u64, 8]) : vacio
+externo laburo fierro_ed25519_verificar(mensaje: texto, firma: [u64, 8], publica: [u64, 4]) : i64
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE FIRMA DIGITAL Ed25519 ===")
+    
+    probar "Generación, firma y verificación de claves" {
+        // 1. Semilla de 32 bytes (4 x u64)
+        crear semilla: [u64, 4]
+        semilla[0] = 0x1234567890ABCDEF
+        semilla[1] = 0xFEDCBA0987654321
+        semilla[2] = 0x1122334455667788
+        semilla[3] = 0x8877665544332211
+
+        crear publica: [u64, 4]
+        crear privada: [u64, 4]
+        
+        // 2. Generar claves
+        fierro_ed25519_generar_claves(semilla, publica, privada)
+        
+        // 3. Firmar un mensaje
+        crear mensaje: texto = "Transacción: Enviar 100 Fierro a la dirección X"
+        crear firma: [u64, 8]
+        fierro_ed25519_firmar(mensaje, privada, firma)
+        
+        // 4. Verificar la firma (debe ser 1 = válido)
+        crear es_valido: i64 = fierro_ed25519_verificar(mensaje, firma, publica)
+        afirmar es_valido == 1
+        
+        // 5. Verificar con mensaje alterado (debe ser 0 = inválido)
+        crear mensaje_falso: texto = "Transacción: Enviar 1000000 Fierro a la dirección X"
+        crear es_valido_falso: i64 = fierro_ed25519_verificar(mensaje_falso, firma, publica)
+        afirmar es_valido_falso == 0
+    }
+    
+    imprimir_texto("=== CRIPTOGRAFÍA DE GRADO MILITAR FUNCIONANDO ===")
+    devolver 0
+}

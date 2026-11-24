@@ -1,0 +1,198 @@
+// ============================================
+// STDLIB/TEXTO.FI
+// Strings dinamicos: motor en C, logica en Fierro
+// ============================================
+
+externo laburo td_nuevo() : texto
+externo laburo td_desde_texto(cadena: texto) : texto
+externo laburo td_liberar(td: texto) : vacio
+externo laburo td_agregar_char(td: texto, c: i64) : vacio
+externo laburo td_agregar(td: texto, cadena: texto) : vacio
+externo laburo td_longitud(td: texto) : i64
+externo laburo td_obtener_char(td: texto, indice: i64) : i64
+externo laburo td_como_texto(td: texto) : texto
+externo laburo td_buscar(td: texto, subcadena: texto) : i64
+externo laburo td_contiene(td: texto, subcadena: texto) : i64
+externo laburo td_reemplazar(td: texto, viejo: texto, nuevo: texto) : vacio
+externo laburo td_substring(td: texto, inicio: i64, fin: i64) : texto
+
+// --------------------------------------------
+// Wrappers basicos
+// --------------------------------------------
+laburo texto_nuevo() : texto {
+    devolver td_nuevo()
+}
+
+laburo texto_desde(cadena: texto) : texto {
+    devolver td_desde_texto(cadena)
+}
+
+laburo texto_liberar(td: texto) : vacio {
+    td_liberar(td)
+}
+
+laburo texto_agregar(td: texto, cadena: texto) : vacio {
+    td_agregar(td, cadena)
+}
+
+laburo texto_agregar_char(td: texto, c: i64) : vacio {
+    td_agregar_char(td, c)
+}
+
+laburo texto_longitud(td: texto) : i64 {
+    devolver td_longitud(td)
+}
+
+laburo texto_char_en(td: texto, indice: i64) : i64 {
+    devolver td_obtener_char(td, indice)
+}
+
+laburo texto_como_texto(td: texto) : texto {
+    devolver td_como_texto(td)
+}
+
+laburo texto_buscar(td: texto, subcadena: texto) : i64 {
+    devolver td_buscar(td, subcadena)
+}
+
+laburo texto_contiene(td: texto, subcadena: texto) : i64 {
+    devolver td_contiene(td, subcadena)
+}
+
+laburo texto_reemplazar(td: texto, viejo: texto, nuevo: texto) : vacio {
+    td_reemplazar(td, viejo, nuevo)
+}
+
+laburo texto_substring(td: texto, inicio: i64, fin: i64) : texto {
+    devolver td_substring(td, inicio, fin)
+}
+
+// ============================================
+// LOGICA 100% FIERRO (sin C)
+// ============================================
+
+// NUEVO: convierte un entero a texto (itoa nativo)
+laburo texto_desde_numero(numero: i64) : texto {
+    crear resultado: texto = td_nuevo()
+
+    si numero == 0 {
+        td_agregar_char(resultado, 48)
+        devolver resultado
+    }
+
+    crear negativo: i64 = 0
+    crear valor: i64 = numero
+    si valor < 0 {
+        negativo = 1
+        valor = 0 - valor
+    }
+
+    // Extraemos digitos de atras para adelante
+    crear invertido: texto = td_nuevo()
+    mientras valor > 0 {
+        crear digito: i64 = valor % 10
+        td_agregar_char(invertido, digito + 48)
+        valor = valor / 10
+    }
+
+    si negativo == 1 {
+        td_agregar_char(resultado, 45)
+    }
+
+    // Los damos vuelta en el resultado final
+    crear i: i64 = td_longitud(invertido) - 1
+    mientras i >= 0 {
+        td_agregar_char(resultado, td_obtener_char(invertido, i))
+        i = i - 1
+    }
+
+    td_liberar(invertido)
+    devolver resultado
+}
+
+// NUEVO: concatena dos textos y devuelve uno nuevo (no muta)
+laburo texto_concatenar(a: texto, b: texto) : texto {
+    crear resultado: texto = td_nuevo()
+    td_agregar(resultado, td_como_texto(a))
+    td_agregar(resultado, td_como_texto(b))
+    devolver resultado
+}
+
+// NUEVO: compara igualdad exacta de contenido
+laburo texto_iguales(a: texto, b: texto) : i64 {
+    crear largo_a: i64 = td_longitud(a)
+    crear largo_b: i64 = td_longitud(b)
+    
+    // Si los largos son diferentes, no son iguales
+    si largo_a == largo_b {
+        crear i: i64 = 0
+        mientras i < largo_a {
+            si td_obtener_char(a, i) == td_obtener_char(b, i) {
+                i = i + 1
+            } sino {
+                devolver 0
+            }
+        }
+        devolver 1
+    } sino {
+        devolver 0
+    }
+}
+
+laburo texto_contar_ocurrencias(td: texto, subcadena: texto) : i64 {
+    crear contador: i64 = 0
+    crear pos: i64 = 0
+    crear len: i64 = td_longitud(td)
+
+    mientras pos < len {
+        crear sub: texto = td_substring(td, pos, len)
+        crear encontrado: i64 = td_buscar(sub, subcadena)
+        si encontrado == -1 {
+            td_liberar(sub)
+            devolver contador
+        }
+        contador = contador + 1
+        pos = pos + encontrado + 1
+        td_liberar(sub)
+    }
+
+    devolver contador
+}
+
+laburo texto_a_mayusculas(td: texto) : texto {
+    crear resultado: texto = td_nuevo()
+    crear len: i64 = td_longitud(td)
+    crear i: i64 = 0
+
+    mientras i < len {
+        crear c: i64 = td_obtener_char(td, i)
+        si c >= 97 {
+            si c <= 122 {
+                c = c - 32
+            }
+        }
+        td_agregar_char(resultado, c)
+        i = i + 1
+    }
+
+    devolver resultado
+}
+
+laburo texto_a_minusculas(td: texto) : texto {
+    crear resultado: texto = td_nuevo()
+    crear len: i64 = td_longitud(td)
+    crear i: i64 = 0
+
+    mientras i < len {
+        crear c: i64 = td_obtener_char(td, i)
+        si c >= 65 {
+            si c <= 90 {
+                c = c + 32
+            }
+        }
+        td_agregar_char(resultado, c)
+        i = i + 1
+    }
+
+    devolver resultado
+}

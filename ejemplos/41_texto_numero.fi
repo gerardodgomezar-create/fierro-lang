@@ -1,0 +1,82 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/texto.fi"
+usar "stdlib/mapa.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== CONVERSION NUMERO A TEXTO (100% FIERRO) ===")
+
+    probar "Cero" {
+        crear t: texto = texto_desde_numero(0)
+        crear esperado: texto = texto_desde("0")
+        afirmar texto_iguales(t, esperado) == 1
+        texto_liberar(t)
+        texto_liberar(esperado)
+    }
+
+    probar "Numero positivo" {
+        crear t: texto = texto_desde_numero(12345)
+        crear esperado: texto = texto_desde("12345")
+        afirmar texto_iguales(t, esperado) == 1
+        texto_liberar(t)
+        texto_liberar(esperado)
+    }
+
+    probar "Numero negativo" {
+        crear t: texto = texto_desde_numero(-987)
+        crear esperado: texto = texto_desde("-987")
+        afirmar texto_iguales(t, esperado) == 1
+        texto_liberar(t)
+        texto_liberar(esperado)
+    }
+
+    probar "Concatenar inmutable" {
+        crear a: texto = texto_desde("Hola ")
+        crear b: texto = texto_desde("Fierro")
+        crear c: texto = texto_concatenar(a, b)
+        crear esperado: texto = texto_desde("Hola Fierro")
+        afirmar texto_iguales(c, esperado) == 1
+        afirmar texto_longitud(a) == 5
+        texto_liberar(a)
+        texto_liberar(b)
+        texto_liberar(c)
+        texto_liberar(esperado)
+    }
+
+    probar "HashMap con 100 claves reales" {
+        crear m: texto = mapa_vacio()
+        crear i: i64 = 0
+        mientras i < 100 {
+            crear clave: texto = texto_desde("clave_")
+            crear num: texto = texto_desde_numero(i)
+            texto_agregar(clave, texto_como_texto(num))
+            mapa_agregar_numero(m, texto_como_texto(clave), i * 10)
+            texto_liberar(num)
+            texto_liberar(clave)
+            i = i + 1
+        }
+
+        afirmar mapa_cantidad(m) == 100
+        afirmar mapa_obtener_numero(m, "clave_0") == 0
+        afirmar mapa_obtener_numero(m, "clave_7") == 70
+        afirmar mapa_obtener_numero(m, "clave_42") == 420
+        afirmar mapa_obtener_numero(m, "clave_50") == 500
+        afirmar mapa_obtener_numero(m, "clave_99") == 990
+
+        mapa_destruir(m)
+    }
+
+    probar "Reporte legible generado en Fierro" {
+        crear linea: texto = texto_desde("Total de registros: ")
+        crear num: texto = texto_desde_numero(1590)
+        texto_agregar(linea, texto_como_texto(num))
+        afirmar texto_contiene(linea, "1590") == 1
+        imprimir_texto(texto_como_texto(linea))
+        texto_liberar(num)
+        texto_liberar(linea)
+    }
+
+    imprimir_texto("=== TODOS LOS TESTS PASARON ===")
+    devolver 0
+}

@@ -1,0 +1,35 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/cripto/sha3.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== SHA3-256 MENSAJE VACIO ===")
+    
+    crear hash: [u64, 4]
+    sha3_256_vacio(hash)
+    
+    imprimir_texto("Hash SHA3-256 de mensaje vacio (4 lanes u64):")
+    imprimir_i64(hash[0])
+    imprimir_i64(hash[1])
+    imprimir_i64(hash[2])
+    imprimir_i64(hash[3])
+    
+    // Vector oficial NIST para SHA3-256(""):
+    // a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a
+    // En lanes de 64 bits little-endian:
+    // hash[0] = 0x66D71EBFF8C6FFA7
+    // hash[1] = 0x62D661A05647C151
+    // hash[2] = 0xFA493BE44DFF80F5
+    // hash[3] = 0x4A43F8804B0AD882
+    
+    probar "SHA3-256 de mensaje vacio" {
+        afirmar hash[0] == 0x66D71EBFF8C6FFA7
+        afirmar hash[1] == 0x62D661A05647C151
+        afirmar hash[2] == 0xFA493BE44DFF80F5
+        afirmar hash[3] == 0x4A43F8804B0AD882
+    }
+    
+    imprimir_texto("=== SHA3-256 VERIFICADO ===")
+    devolver 0
+}

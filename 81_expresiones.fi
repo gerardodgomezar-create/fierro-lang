@@ -1,0 +1,83 @@
+// ==========================================
+// 🧪 PRUEBA DEL MOTOR DE EXPRESIONES
+// Horizonte 1 · lib/expresiones.fi
+// Los casos discriminan precedencia real.
+// ==========================================
+
+usar "lib/expresiones.fi"
+usar "lib/matematicas.fi"
+
+laburo verificar_expr(expr: texto, esperado: f64) : vacio {
+    imprimir_texto(expr)
+    si expresiones_valida(expr) == 1 {
+        crear obtenido: f64 = expresiones_evaluar(expr)
+        crear dif: f64 = valor_absoluto(obtenido - esperado)
+        imprimir_texto("  = ")
+        imprimir_f64(obtenido)
+        si dif < 0.000001 {
+            imprimir_texto("  OK")
+        } sino {
+            imprimir_texto("  FALLA - esperado:")
+            imprimir_f64(esperado)
+        }
+    } sino {
+        imprimir_texto("  ERROR: ")
+        imprimir_texto(expresiones_error())
+    }
+    imprimir_texto("")
+}
+
+laburo verificar_fallo(expr: texto) : vacio {
+    imprimir_texto(expr)
+    si expresiones_valida(expr) == 0 {
+        imprimir_texto("  Rechazada correctamente: ")
+        imprimir_texto(expresiones_error())
+    } sino {
+        imprimir_texto("  FALLA - deberia haber dado error")
+    }
+    imprimir_texto("")
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== MOTOR DE EXPRESIONES · HORIZONTE 1 ===")
+    imprimir_texto("")
+
+    imprimir_texto("--- Precedencia y parentesis ---")
+    verificar_expr("120 + 50 * 2", 220.0)
+    verificar_expr("(2 + 3) * 4", 20.0)
+    verificar_expr("2 + 3 * 4", 14.0)
+    verificar_expr("100 - 20 - 10", 70.0)
+    verificar_expr("2 ^ 3 ^ 2", 512.0)
+    verificar_expr("10 / 4", 2.5)
+
+    imprimir_texto("--- Unario y funciones ---")
+    verificar_expr("-5 + 3", 0.0 - 2.0)
+    verificar_expr("raiz(16) + potencia(2, 3)", 12.0)
+    verificar_expr("abs(-40)", 40.0)
+    verificar_expr("redondear(3.7)", 4.0)
+
+    imprimir_texto("--- Constantes ---")
+    verificar_expr("pi", 3.14159265359)
+    verificar_expr("coseno(pi)", 0.0 - 1.0)
+
+    imprimir_texto("--- Modo grados ---")
+    expr_usar_grados()
+    verificar_expr("seno(90)", 1.0)
+    verificar_expr("coseno(180)", 0.0 - 1.0)
+    expr_usar_radianes()
+
+    imprimir_texto("--- Errores esperados ---")
+    verificar_fallo("1 / 0")
+    verificar_fallo("2 +")
+    verificar_fallo("(2 + 3")
+    verificar_fallo("raiz(-9)")
+    verificar_fallo("funcion_falsa(2)")
+
+    imprimir_texto("--- Conteo de tokens ---")
+    crear n: i64 = expresiones_cantidad_tokens("120 + 50 * 2")
+    imprimir_texto("tokens de '120 + 50 * 2': ")
+    imprimir_texto(i64_a_texto(n))
+
+    imprimir_texto("")
+    imprimir_texto("Motor de expresiones verificado.")
+}

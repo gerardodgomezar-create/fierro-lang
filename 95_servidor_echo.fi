@@ -1,0 +1,56 @@
+// 95_servidor_echo.fi — Servidor eco P2P
+// Todo escrito en Fierro puro.
+
+laburo inicio(): vacio {
+    imprimir_texto("🖥️ === SERVIDOR ECO FIERRO ===")
+    
+    // Iniciar servidor en puerto 8888
+    crear puerto: i64 = 8888
+    crear servidor: i64 = escuchar_socket(puerto)
+    si servidor < 0 {
+        imprimir_texto("❌ No se pudo iniciar el servidor")
+        devolver nada
+    }
+    imprimir_texto("✅ Servidor escuchando en puerto 8888")
+    imprimir_texto("⏳ Esperando conexión de cliente...")
+    
+    // Aceptar primera conexión (bloqueante)
+    crear cliente: i64 = aceptar_conexion(servidor)
+    si cliente < 0 {
+        imprimir_texto("❌ No se pudo aceptar conexión")
+        cerrar_socket(servidor)
+        devolver nada
+    }
+    imprimir_texto("🤝 Cliente conectado")
+    
+    // Buffer de recepción
+    crear buffer: texto = crear_buffer(1024)
+    crear activo: i64 = 1
+    
+    // Loop de eco: recibir y reenviar
+    mientras activo == 1 {
+        crear recibidos: i64 = recibir_datos(cliente, buffer, 1024)
+        
+        si recibidos <= 0 {
+            activo = 0
+            imprimir_texto("👋 Cliente desconectado")
+        } sino {
+            imprimir_texto("📥 Recibido:")
+            imprimir_texto(obtener_texto_buffer(buffer))
+            
+            // Eco: reenviar el mismo mensaje
+            crear enviados: i64 = enviar_datos(cliente, obtener_texto_buffer(buffer))
+            si enviados > 0 {
+                imprimir_texto("📤 Eco enviado")
+            }
+        }
+    }
+    
+    // Limpieza
+    liberar_buffer(buffer)
+    cerrar_socket(cliente)
+    cerrar_socket(servidor)
+    
+    imprimir_texto("🏁 Servidor cerrado correctamente")
+    memoria_reporte()
+}

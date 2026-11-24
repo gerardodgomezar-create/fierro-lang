@@ -1,0 +1,90 @@
+// ==========================================
+// 📚 LIBRERÍA DE COLECCIONES (100% Fierro)
+// ==========================================
+
+externo laburo lista_nueva_i64() : i64
+externo laburo lista_agregar_i64(lista: i64, valor: i64) : vacio
+externo laburo lista_obtener_i64(lista: i64, indice: i64) : i64
+externo laburo lista_longitud_i64(lista: i64) : i64
+
+// Algoritmos de búsqueda
+
+laburo lista_buscar_lineal(lista: i64, valor: i64) : i64 {
+    crear n: i64 = lista_longitud_i64(lista)
+    crear i: i64 = 0
+    crear encontrado: i64 = -1
+    // 🛡️ CORRECCIÓN: Usar & en lugar de && (Fierro no tiene && aún)
+    mientras i < n & encontrado == -1 {
+        crear actual: i64 = lista_obtener_i64(lista, i)
+        si actual == valor {
+            encontrado = i
+        }
+        i = i + 1
+    }
+    devolver encontrado
+}
+
+laburo lista_contiene(lista: i64, valor: i64) : i64 {
+    crear resultado: i64 = lista_buscar_lineal(lista, valor)
+    si resultado >= 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+// Funciones de agregación
+
+laburo lista_sumar(lista: i64) : i64 {
+    crear n: i64 = lista_longitud_i64(lista)
+    crear suma: i64 = 0
+    crear i: i64 = 0
+    mientras i < n {
+        crear valor: i64 = lista_obtener_i64(lista, i)
+        suma = suma + valor
+        i = i + 1
+    }
+    devolver suma
+}
+
+laburo lista_promedio(lista: i64) : i64 {
+    crear n: i64 = lista_longitud_i64(lista)
+    si n == 0 {
+        devolver 0
+    }
+    crear suma: i64 = lista_sumar(lista)
+    devolver suma / n
+}
+
+laburo lista_maximo(lista: i64) : i64 {
+    crear n: i64 = lista_longitud_i64(lista)
+    si n == 0 {
+        devolver 0
+    }
+    crear max: i64 = lista_obtener_i64(lista, 0)
+    crear i: i64 = 1
+    mientras i < n {
+        crear valor: i64 = lista_obtener_i64(lista, i)
+        si valor > max {
+            max = valor
+        }
+        i = i + 1
+    }
+    devolver max
+}
+
+laburo lista_minimo(lista: i64) : i64 {
+    crear n: i64 = lista_longitud_i64(lista)
+    si n == 0 {
+        devolver 0
+    }
+    crear min: i64 = lista_obtener_i64(lista, 0)
+    crear i: i64 = 1
+    mientras i < n {
+        crear valor: i64 = lista_obtener_i64(lista, i)
+        si valor < min {
+            min = valor
+        }
+        i = i + 1
+    }
+    devolver min
+}

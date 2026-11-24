@@ -1,0 +1,66 @@
+// ==========================================
+// 🧪 PRUEBA DEL PARSER JSON
+// ==========================================
+
+usar "lib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("Iniciando prueba del Parser JSON...")
+    imprimir_texto("")
+    
+    // Simulamos una respuesta de API o un archivo de configuración
+    crear json_str: texto = "{ \"usuario\": \"Gerardo\", \"edad\": 44, \"activo\": true, \"hobbies\": [\"programar\", \"leer\"], \"direccion\": { \"ciudad\": \"Buenos Aires\" } }"
+    
+    crear raiz: i64 = json_parse(json_str)
+    
+    si raiz == 0 {
+        imprimir_texto("Error al parsear JSON")
+        devolver
+    }
+    
+    imprimir_texto("JSON parseado correctamente")
+    imprimir_texto("")
+    
+    // 1. Leer un texto
+    crear nodo_usuario: i64 = json_obtener(raiz, "usuario")
+    imprimir_texto("Usuario: ")
+    imprimir_texto(json_a_texto(nodo_usuario))
+    
+    // 2. Leer un número
+    crear nodo_edad: i64 = json_obtener(raiz, "edad")
+    crear edad: f64 = json_a_numero(nodo_edad)
+    imprimir_texto("Edad: ")
+    // Como no tenemos imprimir_f64 nativo aún, verificamos que sea número
+    si json_es_numero(nodo_edad) == 1 {
+        imprimir_texto("(Es un numero valido)")
+    }
+    
+    // 3. Leer un array
+    crear nodo_hobbies: i64 = json_obtener(raiz, "hobbies")
+    si json_es_array(nodo_hobbies) == 1 {
+        crear cantidad: i64 = json_longitud(nodo_hobbies)
+        imprimir_texto("Cantidad de hobbies: ")
+        imprimir_i64(cantidad)
+        
+        crear i: i64 = 0
+        mientras i < cantidad {
+            crear hobby: i64 = json_indice(nodo_hobbies, i)
+            imprimir_texto("  - ")
+            imprimir_texto(json_a_texto(hobby))
+            i = i + 1
+        }
+    }
+    
+    // 4. Leer un objeto anidado
+    crear nodo_dir: i64 = json_obtener(raiz, "direccion")
+    si json_es_objeto(nodo_dir) == 1 {
+        crear nodo_ciudad: i64 = json_obtener(nodo_dir, "ciudad")
+        imprimir_texto("Ciudad: ")
+        imprimir_texto(json_a_texto(nodo_ciudad))
+    }
+    
+    // 5. Liberar memoria (Importante para evitar fugas!)
+    json_liberar(raiz)
+    imprimir_texto("")
+    imprimir_texto("Memoria JSON liberada correctamente")
+}

@@ -1,0 +1,86 @@
+// 95_cliente_p2p.fi — Cliente P2P con firma Ed25519
+// Todo escrito en Fierro puro.
+
+laburo inicio(): vacio {
+    imprimir_texto("🔌 === CLIENTE P2P FIERRO ===")
+    
+    // 1. Generar identidad criptográfica
+    crear pub: texto = crear_buffer(32)
+    crear priv: texto = crear_buffer(32)
+    crypto_generar_claves(pub, priv)
+    imprimir_texto("🔐 Identidad criptográfica generada")
+    
+    // 2. Conectar al servidor
+    crear fd: i64 = crear_socket_tcp()
+    si fd < 0 {
+        imprimir_texto("❌ No se pudo crear socket")
+        devolver nada
+    }
+    
+    crear resultado: i64 = conectar_socket(fd, "127.0.0.1", 8888)
+    si resultado < 0 {
+        imprimir_texto("❌ No se pudo conectar al servidor")
+        cerrar_socket(fd)
+        devolver nada
+    }
+    imprimir_texto("🤝 Conectado al servidor eco")
+    
+    // 3. Crear mensaje y firmarlo
+    crear mensaje: texto = "Hola mundo P2P desde Fierro!"
+    crear firma: texto = crear_buffer(64)
+    crypto_firmar(firma, mensaje, longitud_texto(mensaje), priv)
+    imprimir_texto("✍️ Mensaje firmado con Ed25519")
+    
+    // 4. Enviar mensaje
+    crear enviados: i64 = enviar_datos(fd, mensaje)
+    si enviados > 0 {
+        imprimir_texto("📤 Mensaje enviado:")
+        imprimir_texto(mensaje)
+    }
+    
+    // 5. Recibir eco
+    crear buffer: texto = crear_buffer(1024)
+    crear recibidos: i64 = recibir_datos(fd, buffer, 1024)
+    
+    si recibidos > 0 {
+        imprimir_texto("📥 Eco recibido:")
+        imprimir_texto(obtener_texto_buffer(buffer))
+        
+        // 6. Verificar firma
+        crear valida: i64 = crypto_verificar(
+            firma,
+            obtener_texto_buffer(buffer),
+            longitud_texto(obtener_texto_buffer(buffer)),
+            pub
+        )
+        
+        si valida == 1 {
+            imprimir_texto("✅ Firma verificada — integridad confirmada")
+        } sino {
+            imprimir_texto("⚠️ El eco no coincide con la firma original")
+        }
+    } sino {
+        imprimir_texto("❌ No se recibió eco")
+    }
+    
+    // 7. Segundo mensaje
+    crear mensaje2: texto = "Segundo mensaje de prueba"
+    enviar_datos(fd, mensaje2)
+    imprimir_texto("📤 Segundo mensaje enviado")
+    
+    crear recibidos2: i64 = recibir_datos(fd, buffer, 1024)
+    si recibidos2 > 0 {
+        imprimir_texto("📥 Segundo eco:")
+        imprimir_texto(obtener_texto_buffer(buffer))
+    }
+    
+    // 8. Limpieza
+    liberar_buffer(buffer)
+    liberar_buffer(pub)
+    liberar_buffer(priv)
+    liberar_buffer(firma)
+    cerrar_socket(fd)
+    
+    imprimir_texto("🏁 Cliente cerrado correctamente")
+    memoria_reporte()
+}

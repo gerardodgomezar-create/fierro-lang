@@ -1,0 +1,30 @@
+// ejemplos/20_u64_modulo.fi
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE U64 Y MODULO ===")
+    
+    // Módulo
+    imprimir_texto("17 % 5 =")
+    imprimir_i64(17 % 5)
+    
+    // Hexadecimal
+    imprimir_texto("0xFF =")
+    imprimir_i64(0xFF)
+    
+    // Constante criptográfica
+    imprimir_texto("0x0000000000000001 =")
+    imprimir_i64(0x0000000000000001)
+    
+    // Tipo u64
+    crear x: u64 = 100
+    crear y: u64 = 7
+    imprimir_texto("100 / 7 (sin signo) =")
+    imprimir_i64(x / y)
+    
+    imprimir_texto("100 % 7 (sin signo) =")
+    imprimir_i64(x % y)
+    
+    devolver 0
+}

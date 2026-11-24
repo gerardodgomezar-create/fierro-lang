@@ -1,0 +1,21 @@
+cat > ejemplos/09_estructuras.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+estructura Punto {
+    x: i64,
+    y: i64
+}
+
+laburo inicio() : vacio {
+    crear p: Punto
+    p.x = 10
+    p.y = 20
+    
+    imprimir_texto("Coordenada X:")
+    imprimir_i64(p.x)
+    imprimir_texto("Coordenada Y:")
+    imprimir_i64(p.y)
+    devolver 0
+}
+EOF

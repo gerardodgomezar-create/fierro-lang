@@ -1,0 +1,39 @@
+cat > ejemplos/19_arrays_fijos.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE ARRAYS DE TAMAÑO FIJO ===")
+    
+    // Declarar array de 5 enteros
+    crear numeros: [i64, 5]
+    
+    // Asignar valores por índice
+    numeros[0] = 10
+    numeros[1] = 20
+    numeros[2] = 30
+    numeros[3] = 40
+    numeros[4] = 50
+    
+    // Leer y mostrar valores
+    imprimir_texto("numeros[0] =")
+    imprimir_i64(numeros[0])
+    
+    imprimir_texto("numeros[2] =")
+    imprimir_i64(numeros[2])
+    
+    imprimir_texto("numeros[4] =")
+    imprimir_i64(numeros[4])
+    
+    // Sumar elementos usando un bucle
+    crear suma: i64 = 0
+    desde i = 0 hasta 4 {
+        suma = suma + numeros[i]
+    }
+    
+    imprimir_texto("Suma total =")
+    imprimir_i64(suma)
+    
+    devolver 0
+}
+EOF

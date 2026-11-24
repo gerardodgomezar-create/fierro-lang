@@ -1,0 +1,11 @@
+cat > ejemplos/matematica.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo sumar(a: i64, b: i64) : i64 {
+    devolver a + b
+}
+
+laburo multiplicar(a: i64, b: i64) : i64 {
+    devolver a * b
+}
+EOF

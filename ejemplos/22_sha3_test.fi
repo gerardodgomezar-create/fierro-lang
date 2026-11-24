@@ -1,0 +1,26 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/cripto/sha3.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE SISTEMA DE MÓDULOS ===")
+    
+    // Test 1: Función simple
+    crear val1: i64 = test_modulo_simple()
+    imprimir_texto("test_modulo_simple() =")
+    imprimir_i64(val1)
+    
+    // Test 2: Array fijo
+    crear val2: i64 = test_array_fijo()
+    imprimir_texto("test_array_fijo() =")
+    imprimir_i64(val2)
+    
+    // Test 3: Operadores bitwise
+    crear val3: i64 = test_bitwise()
+    imprimir_texto("test_bitwise() =")
+    imprimir_i64(val3)
+    
+    imprimir_texto("=== SISTEMA DE MÓDULOS FUNCIONANDO ===")
+    devolver 0
+}

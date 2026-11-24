@@ -1,0 +1,82 @@
+// Estructuras
+estructura Transaccion {
+    origen: i64,
+    destino: i64,
+    monto: i64
+}
+
+// Funciones con manejo de errores
+laburo validar_transaccion(tx: Transaccion) : vacio {
+    si tx.monto <= 0 {
+        lanzar 1
+    }
+}
+
+// Testing nativo
+probar "transacción válida pasa validación" {
+    crear tx: Transaccion
+    tx.origen = 1
+    tx.destino = 2
+    tx.monto = 100
+    intentar {
+        validar_transaccion(tx)
+        afirmar 1 == 1  // Si llegamos acá, pasó
+    } atrapar {
+        afirmar 1 == 2  // Esto fallaría si atrapamos error
+    }
+}
+
+// Iteradores + funciones anónimas
+laburo procesar_bloque(bloque: Lista<i64>) : vacio {
+    para cada monto en bloque {
+        crear validador = laburo_anonimo(m: i64) : i64 {
+            devolver m * 2
+        }
+        imprimir_i64(validador(monto))
+    }
+}
+
+// Opcionales
+laburo buscar_transaccion(id: i64) : quizas i64 {
+    si id == 0 {
+        devolver nada
+    }
+    devolver id
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== VALIDADOR DE BLOCKCHAIN FIERRO ===")
+    
+    probar "transacción válida" {
+        crear tx: Transaccion
+        tx.monto = 100
+        afirmar tx.monto > 0
+    }
+    
+    probar "búsqueda de transacción existente" {
+        crear resultado: quizas i64 = buscar_transaccion(42)
+        segun resultado {
+            nada => {
+                afirmar 1 == 2  // No debería llegar acá
+            }
+            valor => {
+                afirmar valor == 42
+            }
+        }
+    }
+    
+    probar "búsqueda de transacción inexistente" {
+        crear resultado: quizas i64 = buscar_transaccion(0)
+        segun resultado {
+            nada => {
+                afirmar 1 == 1  // Esperado
+            }
+            valor => {
+                afirmar 1 == 2  // No debería llegar acá
+            }
+        }
+    }
+    
+    imprimir_texto("=== TODOS LOS TESTS COMPLETADOS ===")
+    devolver 0
+}

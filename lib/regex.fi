@@ -1,0 +1,38 @@
+// ==========================================
+// 🔍 LIBRERÍA REGEX (100% Fierro)
+// ==========================================
+// Validación de emails, teléfonos, URLs
+// Búsqueda y coincidencia de patrones
+
+externo laburo regex_coincide(patron: texto, cad: texto) : i64
+externo laburo regex_buscar(patron: texto, cad: texto) : i64
+externo laburo regex_es_email(cad: texto) : i64
+externo laburo regex_es_url(cad: texto) : i64
+externo laburo regex_es_telefono(cad: texto) : i64
+externo laburo regex_es_numero(cad: texto) : i64
+
+// Funciones de alto nivel
+
+laburo validar_email(cad: texto) : i64 {
+    devolver regex_es_email(cad)
+}
+
+laburo validar_url(cad: texto) : i64 {
+    devolver regex_es_url(cad)
+}
+
+laburo validar_telefono(cad: texto) : i64 {
+    devolver regex_es_telefono(cad)
+}
+
+laburo validar_numero(cad: texto) : i64 {
+    devolver regex_es_numero(cad)
+}
+
+laburo contiene_patron(patron: texto, cad: texto) : i64 {
+    crear pos: i64 = regex_buscar(patron, cad)
+    si pos >= 0 {
+        devolver 1
+    }
+    devolver 0
+}

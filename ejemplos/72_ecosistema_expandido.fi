@@ -1,0 +1,160 @@
+// ==========================================
+// 🧪 PRUEBA DEL ECOSISTEMA EXPANDIDO
+// ==========================================
+
+usar "lib/cadenas.fi"
+usar "lib/colecciones.fi"
+usar "lib/io.fi"
+
+laburo probar_cadenas() : vacio {
+    imprimir_titulo("📝 Prueba de Librería de Cadenas")
+    
+    // Prueba de cadena_desde y cadena_a_texto
+    crear texto_original: texto = "Hola Mundo Fierro"
+    crear cadena: i64 = cadena_desde(texto_original)
+    crear texto_recuperado: texto = cadena_a_texto(cadena)
+    imprimir_texto("Texto original: ")
+    imprimir_texto(texto_recuperado)
+    
+    // Prueba de cadena_longitud
+    crear longitud: i64 = cadena_longitud(cadena)
+    imprimir_texto("Longitud: ")
+    imprimir_i64(longitud)
+    
+    // Prueba de cadena_contiene
+    crear contiene: i64 = cadena_contiene(cadena, "Mundo")
+    si contiene == 1 {
+        imprimir_texto("✅ Contiene 'Mundo'")
+    } sino {
+        imprimir_texto("❌ No contiene 'Mundo'")
+    }
+    
+    // Prueba de cadena_buscar
+    crear posicion: i64 = cadena_buscar(cadena, "Fierro")
+    imprimir_texto("Posición de 'Fierro': ")
+    imprimir_i64(posicion)
+    
+    // Prueba de cadena_subcadena
+    crear sub: i64 = cadena_subcadena(cadena, 5, 10)
+    crear sub_texto: texto = cadena_a_texto(sub)
+    imprimir_texto("Subcadena [5:10]: ")
+    imprimir_texto(sub_texto)
+    cadena_liberar(sub)
+    
+    // Prueba de cadena_inicia_con
+    crear inicia: i64 = cadena_inicia_con(texto_original, "Hola")
+    si inicia == 1 {
+        imprimir_texto("✅ Inicia con 'Hola'")
+    } sino {
+        imprimir_texto("❌ No inicia con 'Hola'")
+    }
+    
+    // Prueba de cadena_termina_con
+    crear termina: i64 = cadena_termina_con(texto_original, "Fierro")
+    si termina == 1 {
+        imprimir_texto("✅ Termina con 'Fierro'")
+    } sino {
+        imprimir_texto("❌ No termina con 'Fierro'")
+    }
+    
+    // Prueba de cadena_recortar
+    crear texto_con_espacios: texto = "   Hola con espacios   "
+    crear texto_recortado: texto = cadena_recortar(texto_con_espacios)
+    imprimir_texto("Texto recortado: '")
+    imprimir_texto(texto_recortado)
+    imprimir_texto("'")
+    
+    cadena_liberar(cadena)
+    imprimir_texto("")
+}
+
+laburo probar_colecciones() : vacio {
+    imprimir_titulo("📚 Prueba de Librería de Colecciones")
+    
+    // Crear una lista de valores
+    crear lista: i64 = lista_nueva_i64()
+    lista_agregar_i64(lista, 42)
+    lista_agregar_i64(lista, 17)
+    lista_agregar_i64(lista, 89)
+    lista_agregar_i64(lista, 23)
+    lista_agregar_i64(lista, 56)
+    
+    imprimir_texto("Lista creada: [42, 17, 89, 23, 56]")
+    
+    // Prueba de lista_longitud
+    crear longitud: i64 = lista_longitud_i64(lista)
+    imprimir_texto("Longitud: ")
+    imprimir_i64(longitud)
+    
+    // Prueba de lista_buscar_lineal
+    crear posicion: i64 = lista_buscar_lineal(lista, 23)
+    imprimir_texto("Posición de 23: ")
+    imprimir_i64(posicion)
+    
+    // Prueba de lista_contiene
+    crear contiene: i64 = lista_contiene(lista, 89)
+    si contiene == 1 {
+        imprimir_texto("✅ Lista contiene 89")
+    } sino {
+        imprimir_texto("❌ Lista no contiene 89")
+    }
+    
+    // Prueba de lista_sumar
+    crear suma: i64 = lista_sumar(lista)
+    imprimir_texto("Suma de elementos: ")
+    imprimir_i64(suma)
+    
+    // Prueba de lista_promedio
+    crear promedio: i64 = lista_promedio(lista)
+    imprimir_texto("Promedio: ")
+    imprimir_i64(promedio)
+    
+    // Prueba de lista_maximo
+    crear max: i64 = lista_maximo(lista)
+    imprimir_texto("Máximo: ")
+    imprimir_i64(max)
+    
+    // Prueba de lista_minimo
+    crear min: i64 = lista_minimo(lista)
+    imprimir_texto("Mínimo: ")
+    imprimir_i64(min)
+    
+    imprimir_texto("")
+}
+
+laburo probar_io() : vacio {
+    imprimir_titulo("📥 Prueba de Librería de I/O")
+    
+    // Prueba de archivo_escribir_completo
+    crear ruta: texto = "test_io.txt"
+    crear contenido: texto = "Este es un archivo de prueba creado por Fierro"
+    crear resultado: i64 = archivo_escribir_completo(ruta, contenido)
+    si resultado == 1 {
+        imprimir_texto("✅ Archivo escrito correctamente")
+    } sino {
+        imprimir_texto("❌ Error al escribir archivo")
+    }
+    
+    // Prueba de archivo_leer_completo
+    crear leido: texto = archivo_leer_completo(ruta)
+    imprimir_texto("Contenido leído: ")
+    imprimir_texto(leido)
+    
+    // Prueba de imprimir_separador
+    imprimir_separador()
+    imprimir_texto("I/O formateada funcionando")
+    imprimir_separador()
+    
+    imprimir_texto("")
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("🚀 Iniciando prueba del ecosistema expandido 100% Fierro...")
+    imprimir_texto("")
+    
+    probar_cadenas()
+    probar_colecciones()
+    probar_io()
+    
+    imprimir_titulo("✅ ¡Ecosistema expandido funcionando perfectamente!")
+}

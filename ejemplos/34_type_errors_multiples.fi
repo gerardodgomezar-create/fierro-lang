@@ -1,0 +1,20 @@
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo foo(a: i64) : texto {
+    // ❌ ERROR: retorna i64 pero la función declara texto
+    devolver 42
+}
+
+laburo inicio() : vacio {
+    // ❌ ERROR: asigna texto a i64
+    crear x: i64 = "hola"
+    
+    // ❌ ERROR: función foo espera i64, recibe texto
+    crear y: texto = foo("mundo")
+    
+    // ❌ ERROR: operador + con texto
+    crear z: texto = "a" + "b"
+    
+    imprimir_texto("Nada de esto deberia compilar")
+    devolver 0
+}

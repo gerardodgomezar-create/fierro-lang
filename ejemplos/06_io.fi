@@ -1,0 +1,18 @@
+cat > ejemplos/06_io.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo leer_i64() : i64
+
+laburo inicio() : vacio {
+    imprimir_texto("=== SISTEMA DE FIERRO ===")
+    imprimir_texto("¿Cuántos años tenés?")
+    
+    crear edad: i64 = leer_i64()
+    
+    imprimir_texto("El sistema registró que tenés:")
+    imprimir_i64(edad)
+    imprimir_texto("años. ¡Bienvenido a Fierro!")
+    
+    devolver 0
+}
+EOF

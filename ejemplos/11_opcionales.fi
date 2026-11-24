@@ -1,0 +1,29 @@
+cat > ejemplos/11_opcionales.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo buscar_dato(id: i64) : quizas i64 {
+    si id == 0 {
+        devolver nada
+    }
+    devolver 42
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE OPCIONALES ===")
+    
+    crear resultado: quizas i64 = buscar_dato(5)
+    
+    segun resultado {
+        nada => {
+            imprimir_texto("No se encontro el dato (es nada).")
+        }
+        valor => {
+            imprimir_texto("Dato encontrado:")
+            imprimir_i64(valor)
+        }
+    }
+    
+    devolver 0
+}
+EOF

@@ -1,0 +1,162 @@
+// ==========================================
+// 🧪 PRUEBA DEL MOTOR REGEX
+// ==========================================
+
+usar "lib/regex.fi"
+
+laburo probar_validaciones() : vacio {
+    imprimir_texto("=== VALIDACIONES ===")
+    imprimir_texto("")
+    
+    // Emails
+    crear email1: texto = "gerardo@fierro.lang"
+    crear email2: texto = "no-es-email"
+    crear email3: texto = "usuario@dominio.com"
+    
+    imprimir_texto("Email 1: ")
+    imprimir_texto(email1)
+    si validar_email(email1) == 1 {
+        imprimir_texto("  -> Valido")
+    } sino {
+        imprimir_texto("  -> Invalido")
+    }
+    
+    imprimir_texto("Email 2: ")
+    imprimir_texto(email2)
+    si validar_email(email2) == 1 {
+        imprimir_texto("  -> Valido")
+    } sino {
+        imprimir_texto("  -> Invalido")
+    }
+    
+    imprimir_texto("Email 3: ")
+    imprimir_texto(email3)
+    si validar_email(email3) == 1 {
+        imprimir_texto("  -> Valido")
+    } sino {
+        imprimir_texto("  -> Invalido")
+    }
+    
+    imprimir_texto("")
+    
+    // URLs
+    crear url1: texto = "https://fierro-lang.org"
+    crear url2: texto = "www.ejemplo.com"
+    crear url3: texto = "no-es-url"
+    
+    imprimir_texto("URL 1: ")
+    imprimir_texto(url1)
+    si validar_url(url1) == 1 {
+        imprimir_texto("  -> Valida")
+    } sino {
+        imprimir_texto("  -> Invalida")
+    }
+    
+    imprimir_texto("URL 2: ")
+    imprimir_texto(url2)
+    si validar_url(url2) == 1 {
+        imprimir_texto("  -> Valida")
+    } sino {
+        imprimir_texto("  -> Invalida")
+    }
+    
+    imprimir_texto("")
+    
+    // Teléfonos
+    crear tel1: texto = "+54 11 1234-5678"
+    crear tel2: texto = "123"
+    
+    imprimir_texto("Telefono 1: ")
+    imprimir_texto(tel1)
+    si validar_telefono(tel1) == 1 {
+        imprimir_texto("  -> Valido")
+    } sino {
+        imprimir_texto("  -> Invalido")
+    }
+    
+    imprimir_texto("Telefono 2: ")
+    imprimir_texto(tel2)
+    si validar_telefono(tel2) == 1 {
+        imprimir_texto("  -> Valido")
+    } sino {
+        imprimir_texto("  -> Invalido")
+    }
+    
+    imprimir_texto("")
+}
+
+laburo probar_patrones() : vacio {
+    imprimir_texto("=== PATRONES REGEX ===")
+    imprimir_texto("")
+    
+    // Coincidencia exacta
+    crear texto1: texto = "hola mundo"
+    crear patron1: texto = "hola mundo"
+    
+    imprimir_texto("Texto: ")
+    imprimir_texto(texto1)
+    imprimir_texto("Patron: ")
+    imprimir_texto(patron1)
+    si regex_coincide(patron1, texto1) == 1 {
+        imprimir_texto("  -> Coincide")
+    } sino {
+        imprimir_texto("  -> No coincide")
+    }
+    
+    imprimir_texto("")
+    
+    // Búsqueda de patrón
+    crear texto2: texto = "mi numero es 1234 y el otro es 5678"
+    crear patron2: texto = "\\d+"
+    
+    imprimir_texto("Texto: ")
+    imprimir_texto(texto2)
+    imprimir_texto("Patron: ")
+    imprimir_texto(patron2)
+    crear pos: i64 = regex_buscar(patron2, texto2)
+    imprimir_texto("  -> Primera coincidencia en posicion: ")
+    imprimir_i64(pos)
+    
+    imprimir_texto("")
+    
+    // Validar número
+    crear num1: texto = "12345"
+    crear num2: texto = "12.34"
+    crear num3: texto = "abc"
+    
+    imprimir_texto("Numero 1: ")
+    imprimir_texto(num1)
+    si validar_numero(num1) == 1 {
+        imprimir_texto("  -> Es numero")
+    } sino {
+        imprimir_texto("  -> No es numero")
+    }
+    
+    imprimir_texto("Numero 2: ")
+    imprimir_texto(num2)
+    si validar_numero(num2) == 1 {
+        imprimir_texto("  -> Es numero")
+    } sino {
+        imprimir_texto("  -> No es numero")
+    }
+    
+    imprimir_texto("Numero 3: ")
+    imprimir_texto(num3)
+    si validar_numero(num3) == 1 {
+        imprimir_texto("  -> Es numero")
+    } sino {
+        imprimir_texto("  -> No es numero")
+    }
+    
+    imprimir_texto("")
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("Iniciando prueba del Motor Regex...")
+    imprimir_texto("")
+    
+    probar_validaciones()
+    probar_patrones()
+    
+    imprimir_texto("Motor Regex funcionando correctamente")
+}

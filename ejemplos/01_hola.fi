@@ -1,0 +1,6 @@
+externo laburo puts(msg: texto) : vacio
+
+laburo inicio() {
+    puts("¡HOLA MUNDO DESDE FIERRO!")
+    devolver 0
+}

@@ -1,0 +1,21 @@
+externo laburo ray_init_window(ancho: i64, alto: i64, titulo: texto) : vacio
+externo laburo ray_window_should_close() : i64
+externo laburo ray_begin_drawing() : vacio
+externo laburo ray_end_drawing() : vacio
+externo laburo ray_clear_background(r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_draw_text(mensaje: texto, posX: i64, posY: i64, fontSize: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_close_window() : vacio
+
+laburo inicio() : vacio {
+    ray_init_window(800, 450, "Hola Fierro!")
+    
+    mientras ray_window_should_close() == 0 {
+        ray_begin_drawing()
+        ray_clear_background(255, 255, 255, 255)
+        ray_draw_text("Hola Fierro!", 330, 200, 40, 0, 0, 0, 255)
+        ray_draw_text("El compilador funciona perfectamente.", 240, 250, 20, 100, 100, 100, 255)
+        ray_end_drawing()
+    }
+    
+    ray_close_window()
+}

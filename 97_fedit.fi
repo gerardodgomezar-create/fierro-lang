@@ -1,0 +1,471 @@
+// 97_fedit.fi — Fedit con cursor visual, scroll fluido y click para posicionar
+// 100% Fierro nativo. Sin cortes.
+
+laburo inicio(): vacio {
+    // 1. Inicializar ventana y fuente
+    ray_init_window(1000, 700, "Fedit - Editor Fierro")
+    
+    crear ruta_fuente: texto = "/usr/share/fonts/truetype/ubuntu/UbuntuMono-R.ttf"
+    crear fuente: i64 = cargar_fuente_ttf(ruta_fuente, 16)
+    crear fuente_ok: i64 = 0
+    si fuente >= 0 {
+        fuente_ok = 1
+        imprimir_texto("✅ Fuente Ubuntu Mono cargada")
+    }
+    si fuente < 0 {
+        imprimir_texto("⚠️  No se encontró Ubuntu Mono")
+    }
+    
+    // 2. Cargar archivo y parsear en líneas
+    crear ruta: texto = "93_demo_integrado.fi"
+    crear contenido: texto = leer_archivo(ruta)
+    crear td_contenido: i64 = td_desde_texto(contenido)
+    crear longitud_total: i64 = td_longitud(td_contenido)
+    
+    crear lineas: i64 = lista_nueva_i64()
+    crear pos: i64 = 0
+    crear inicio_linea: i64 = 0
+    
+    mientras pos < longitud_total {
+        crear c: i64 = td_obtener_char(td_contenido, pos)
+        si c == 10 {
+            crear linea: i64 = td_substring(td_contenido, inicio_linea, pos)
+            lista_agregar_i64(lineas, linea)
+            inicio_linea = pos + 1
+        }
+        pos = pos + 1
+    }
+    
+    si inicio_linea < longitud_total {
+        crear linea: i64 = td_substring(td_contenido, inicio_linea, longitud_total)
+        lista_agregar_i64(lineas, linea)
+    }
+    
+    si lista_longitud_i64(lineas) == 0 {
+        crear linea_vacia: i64 = td_desde_texto("")
+        lista_agregar_i64(lineas, linea_vacia)
+    }
+    
+    // 3. Estado del editor
+    crear cursor_fila: i64 = 0
+    crear cursor_col: i64 = 0
+    crear scroll_y: i64 = 0
+    crear ejecutando: i64 = 1
+    crear total_lineas: i64 = lista_longitud_i64(lineas)
+    crear lineas_pantalla: i64 = 28
+    crear alto_linea: i64 = 20
+    crear margen_top: i64 = 40
+    
+    // Estado de menús
+    crear menu_activo: i64 = -1
+    crear mouse_x: i64 = 0
+    crear mouse_y: i64 = 0
+    
+    // Key repeat
+    crear tecla_anterior: i64 = 0
+    crear contador_frames: i64 = 0
+    crear delay_inicial: i64 = 30
+    crear velocidad_repeticion: i64 = 5
+    
+    // Estado de teclas modificadoras
+    crear ctrl_presionado: i64 = 0
+    crear shift_presionado: i64 = 0
+    
+    imprimir_texto("🎨 Fedit con cursor visual. Click para posicionar. Ctrl+Shift+K borra línea.")
+    
+    // 4. Loop principal
+    mientras ejecutando == 1 {
+        ray_begin_drawing()
+        ray_clear_background(30, 30, 30, 255)
+        
+        // --- A. ÁREA DE EDICIÓN ---
+        crear y: i64 = margen_top
+        crear i: i64 = scroll_y
+        crear fin_visible: i64 = scroll_y + lineas_pantalla
+        si fin_visible > total_lineas {
+            fin_visible = total_lineas
+        }
+        
+        mientras i < fin_visible {
+            crear handle: i64 = lista_obtener_i64(lineas, i)
+            crear linea_txt: texto = td_como_texto(handle)
+            
+            // Resaltar línea del cursor
+            si i == cursor_fila {
+                ray_draw_rectangle(0, y - 2, 1000, alto_linea, 55, 55, 65, 255)
+            }
+            
+            // Número de línea
+            crear num_txt: texto = i64_a_texto(i + 1)
+            si fuente_ok == 1 {
+                dibujar_texto_fuente(fuente, num_txt, 10, y, 1, 110, 110, 120, 255)
+                dibujar_texto_fuente(fuente, "|", 45, y, 1, 70, 70, 80, 255)
+                dibujar_texto_fuente(fuente, linea_txt, 55, y, 1, 230, 230, 230, 255)
+            } sino {
+                ray_draw_text(num_txt, 10, y, 16, 110, 110, 120, 255)
+                ray_draw_text("|", 45, y, 16, 70, 70, 80, 255)
+                ray_draw_text(linea_txt, 55, y, 16, 230, 230, 230, 255)
+            }
+            
+            y = y + alto_linea
+            i = i + 1
+        }
+        
+        // --- B. CURSOR VISUAL PARPADEANTE ---
+        si cursor_fila >= scroll_y & cursor_fila < scroll_y + lineas_pantalla {
+            crear cy: i64 = margen_top + (cursor_fila - scroll_y) * alto_linea
+            // Posición X del cursor (columna * ancho aproximado de carácter)
+            crear cx: i64 = 55 + cursor_col * 10
+            // Parpadeo: 1 segundo de visibilidad, 1 segundo de invisibilidad
+            crear parpadeo: i64 = tiempo_unix() % 2
+            si parpadeo == 1 {
+                ray_draw_rectangle(cx, cy, 2, alto_linea - 2, 100, 255, 100, 255)
+            }
+        }
+        
+        // --- C. BARRA DE MENÚ SUPERIOR ---
+        ray_draw_rectangle(0, 0, 1000, 28, 50, 50, 55, 255)
+        
+        crear item_y: i64 = 6
+        crear item_x: i64 = 10
+        
+        si menu_activo == 0 {
+            ray_draw_rectangle(item_x, 2, 70, 24, 80, 80, 100, 255)
+        }
+        si fuente_ok == 1 {
+            dibujar_texto_fuente(fuente, "Archivo", item_x + 8, item_y, 1, 240, 240, 240, 255)
+        } sino {
+            ray_draw_text("Archivo", item_x + 8, item_y, 14, 240, 240, 240, 255)
+        }
+        item_x = item_x + 80
+        
+        si menu_activo == 1 {
+            ray_draw_rectangle(item_x, 2, 70, 24, 80, 80, 100, 255)
+        }
+        si fuente_ok == 1 {
+            dibujar_texto_fuente(fuente, "Editar", item_x + 8, item_y, 1, 240, 240, 240, 255)
+        } sino {
+            ray_draw_text("Editar", item_x + 8, item_y, 14, 240, 240, 240, 255)
+        }
+        item_x = item_x + 80
+        
+        si menu_activo == 2 {
+            ray_draw_rectangle(item_x, 2, 70, 24, 80, 80, 100, 255)
+        }
+        si fuente_ok == 1 {
+            dibujar_texto_fuente(fuente, "Ayuda", item_x + 8, item_y, 1, 240, 240, 240, 255)
+        } sino {
+            ray_draw_text("Ayuda", item_x + 8, item_y, 14, 240, 240, 240, 255)
+        }
+        
+        // --- D. BARRA DE ESTADO ---
+        ray_draw_rectangle(0, 670, 1000, 30, 45, 45, 48, 255)
+        crear estado: i64 = td_nuevo()
+        td_agregar(estado, "  Ln ")
+        td_agregar(estado, i64_a_texto(cursor_fila + 1))
+        td_agregar(estado, " Col ")
+        td_agregar(estado, i64_a_texto(cursor_col + 1))
+        td_agregar(estado, " / ")
+        td_agregar(estado, i64_a_texto(total_lineas))
+        td_agregar(estado, "  |  Click=posicionar  |  Ctrl+Shift+K=borrar línea  |  ESC=salir")
+        si fuente_ok == 1 {
+            dibujar_texto_fuente(fuente, td_como_texto(estado), 10, 678, 1, 180, 180, 190, 255)
+        } sino {
+            ray_draw_text(td_como_texto(estado), 10, 678, 14, 180, 180, 190, 255)
+        }
+        td_liberar(estado)
+        
+        ray_end_drawing()
+        
+        // ==========================================
+        // 5. INPUT
+        // ==========================================
+        
+        // Cierre de ventana
+        si ray_window_should_close() == 1 {
+            ejecutando = 0
+        }
+        
+        // Actualizar mouse
+        mouse_x = ray_get_mouse_x()
+        mouse_y = ray_get_mouse_y()
+        
+        // Detectar teclas modificadoras
+        si ray_is_key_down(341) == 1 {
+            ctrl_presionado = 1
+        } sino {
+            ctrl_presionado = 0
+        }
+        si ray_is_key_down(340) == 1 {
+            shift_presionado = 1
+        } sino {
+            shift_presionado = 0
+        }
+        
+        // --- Click Izquierdo: posicionar cursor O manejar menú ---
+        crear click_izq: i64 = ray_is_mouse_button_pressed(0)
+        si click_izq == 1 {
+            si mouse_y >= 0 & mouse_y <= 28 {
+                // Click en barra de menú
+                si mouse_x >= 10 & mouse_x <= 90 {
+                    si menu_activo == 0 { menu_activo = -1 } sino { menu_activo = 0 }
+                }
+                si mouse_x >= 90 & mouse_x <= 170 {
+                    si menu_activo == 1 { menu_activo = -1 } sino { menu_activo = 1 }
+                }
+                si mouse_x >= 170 & mouse_x <= 250 {
+                    si menu_activo == 2 { menu_activo = -1 } sino { menu_activo = 2 }
+                }
+            } sino {
+                // Click en área de edición: posicionar cursor
+                menu_activo = -1
+                crear fila_click: i64 = (mouse_y - margen_top) / alto_linea + scroll_y
+                si fila_click >= 0 & fila_click < total_lineas {
+                    cursor_fila = fila_click
+                    // Calcular columna basada en posición X del mouse
+                    crear col_click: i64 = (mouse_x - 55) / 10
+                    crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+                    crear len: i64 = td_longitud(handle)
+                    si col_click < 0 { col_click = 0 }
+                    si col_click > len { col_click = len }
+                    cursor_col = col_click
+                }
+            }
+        }
+        
+        // --- Teclado ---
+        crear tecla: i64 = ray_get_key_pressed()
+        
+        si tecla != 0 {
+            tecla_anterior = tecla
+            contador_frames = 0
+        }
+        si tecla == 0 {
+            si tecla_anterior != 0 {
+                si ray_is_key_down(tecla_anterior) == 1 {
+                    contador_frames = contador_frames + 1
+                    si contador_frames >= delay_inicial {
+                        si (contador_frames - delay_inicial) % velocidad_repeticion == 0 {
+                            tecla = tecla_anterior
+                        }
+                    }
+                }
+                si ray_is_key_down(tecla_anterior) == 0 {
+                    tecla_anterior = 0
+                    contador_frames = 0
+                }
+            }
+        }
+        
+        // ESC
+        si tecla == 256 {
+            ejecutando = 0
+        }
+        
+        // Ctrl+Shift+K: Borrar línea completa
+        si ctrl_presionado == 1 & shift_presionado == 1 & tecla == 75 {
+            si total_lineas > 1 {
+                // Crear nueva lista sin la línea actual
+                crear nuevas_lineas: i64 = lista_nueva_i64()
+                crear k: i64 = 0
+                mientras k < total_lineas {
+                    si k != cursor_fila {
+                        lista_agregar_i64(nuevas_lineas, lista_obtener_i64(lineas, k))
+                    }
+                    k = k + 1
+                }
+                // Liberar la línea borrada
+                crear handle_borrada: i64 = lista_obtener_i64(lineas, cursor_fila)
+                td_liberar(handle_borrada)
+                lista_liberar(lineas)
+                lineas = nuevas_lineas
+                total_lineas = total_lineas - 1
+                si cursor_fila >= total_lineas {
+                    cursor_fila = total_lineas - 1
+                }
+                si cursor_col > 0 {
+                    crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+                    crear len: i64 = td_longitud(handle)
+                    si cursor_col > len { cursor_col = len }
+                }
+            }
+        }
+        
+        // Flechas (Navegación)
+        si tecla == 265 {
+            si cursor_fila > 0 {
+                cursor_fila = cursor_fila - 1
+                crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+                crear len: i64 = td_longitud(handle)
+                si cursor_col > len { cursor_col = len }
+            }
+        }
+        si tecla == 264 {
+            si cursor_fila < total_lineas - 1 {
+                cursor_fila = cursor_fila + 1
+                crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+                crear len: i64 = td_longitud(handle)
+                si cursor_col > len { cursor_col = len }
+            }
+        }
+        si tecla == 262 {
+            si cursor_col > 0 {
+                cursor_col = cursor_col - 1
+            }
+        }
+        si tecla == 263 {
+            crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+            crear len: i64 = td_longitud(handle)
+            si cursor_col < len {
+                cursor_col = cursor_col + 1
+            }
+        }
+        
+        // Home: ir al inicio de la línea
+        si tecla == 268 {
+            cursor_col = 0
+        }
+        
+        // End: ir al final de la línea
+        si tecla == 269 {
+            crear handle: i64 = lista_obtener_i64(lineas, cursor_fila)
+            cursor_col = td_longitud(handle)
+        }
+        
+        // Backspace (259)
+        si tecla == 259 {
+            si cursor_col > 0 {
+                crear handle_viejo: i64 = lista_obtener_i64(lineas, cursor_fila)
+                crear len_linea: i64 = td_longitud(handle_viejo)
+                crear antes: i64 = td_substring(handle_viejo, 0, cursor_col - 1)
+                crear despues: i64 = td_substring(handle_viejo, cursor_col, len_linea)
+                
+                crear nueva_linea: i64 = td_nuevo()
+                td_agregar(nueva_linea, td_como_texto(antes))
+                td_agregar(nueva_linea, td_como_texto(despues))
+                
+                td_liberar(handle_viejo)
+                td_liberar(antes)
+                td_liberar(despues)
+                
+                crear nuevas_lineas: i64 = lista_nueva_i64()
+                crear k: i64 = 0
+                mientras k < total_lineas {
+                    si k == cursor_fila {
+                        lista_agregar_i64(nuevas_lineas, nueva_linea)
+                    } sino {
+                        lista_agregar_i64(nuevas_lineas, lista_obtener_i64(lineas, k))
+                    }
+                    k = k + 1
+                }
+                lista_liberar(lineas)
+                lineas = nuevas_lineas
+                cursor_col = cursor_col - 1
+            }
+        }
+        
+        // Enter (257) - Salto de línea
+        si tecla == 257 {
+            crear handle_viejo: i64 = lista_obtener_i64(lineas, cursor_fila)
+            crear len_linea: i64 = td_longitud(handle_viejo)
+            crear antes: i64 = td_substring(handle_viejo, 0, cursor_col)
+            crear despues: i64 = td_substring(handle_viejo, cursor_col, len_linea)
+            
+            td_liberar(handle_viejo)
+            
+            crear nuevas_lineas: i64 = lista_nueva_i64()
+            crear k: i64 = 0
+            mientras k < total_lineas {
+                si k == cursor_fila {
+                    lista_agregar_i64(nuevas_lineas, antes)
+                    lista_agregar_i64(nuevas_lineas, despues)
+                } sino {
+                    lista_agregar_i64(nuevas_lineas, lista_obtener_i64(lineas, k))
+                }
+                k = k + 1
+            }
+            lista_liberar(lineas)
+            lineas = nuevas_lineas
+            total_lineas = total_lineas + 1
+            cursor_fila = cursor_fila + 1
+            cursor_col = 0
+        }
+        
+        // Escritura de caracteres
+        crear char_code: i64 = ray_get_char_pressed()
+        si char_code >= 32 & char_code <= 126 {
+            crear handle_viejo: i64 = lista_obtener_i64(lineas, cursor_fila)
+            crear len_linea: i64 = td_longitud(handle_viejo)
+            crear antes: i64 = td_substring(handle_viejo, 0, cursor_col)
+            crear despues: i64 = td_substring(handle_viejo, cursor_col, len_linea)
+            
+            crear nueva_linea: i64 = td_nuevo()
+            td_agregar(nueva_linea, td_como_texto(antes))
+            td_agregar_char(nueva_linea, char_code)
+            td_agregar(nueva_linea, td_como_texto(despues))
+            
+            td_liberar(handle_viejo)
+            td_liberar(antes)
+            td_liberar(despues)
+            
+            crear nuevas_lineas: i64 = lista_nueva_i64()
+            crear k: i64 = 0
+            mientras k < total_lineas {
+                si k == cursor_fila {
+                    lista_agregar_i64(nuevas_lineas, nueva_linea)
+                } sino {
+                    lista_agregar_i64(nuevas_lineas, lista_obtener_i64(lineas, k))
+                }
+                k = k + 1
+            }
+            lista_liberar(lineas)
+            lineas = nuevas_lineas
+            cursor_col = cursor_col + 1
+        }
+        
+        // --- SCROLL FLUIDO (usa el delta completo del runtime) ---
+        crear delta: i64 = ray_get_mouse_wheel()
+        si delta != 0 {
+            crear nuevo_scroll: i64 = scroll_y - delta
+            crear max_scroll: i64 = total_lineas - lineas_pantalla
+            si max_scroll < 0 {
+                max_scroll = 0
+            }
+            si nuevo_scroll < 0 {
+                scroll_y = 0
+            } sino {
+                si nuevo_scroll > max_scroll {
+                    scroll_y = max_scroll
+                } sino {
+                    scroll_y = nuevo_scroll
+                }
+            }
+        }
+        
+        // Auto-scroll si el cursor se sale de pantalla
+        si cursor_fila < scroll_y {
+            scroll_y = cursor_fila
+        }
+        si cursor_fila >= scroll_y + lineas_pantalla {
+            scroll_y = cursor_fila - lineas_pantalla + 1
+        }
+    }
+    
+    // 6. Limpieza
+    crear j: i64 = 0
+    mientras j < total_lineas {
+        crear handle: i64 = lista_obtener_i64(lineas, j)
+        td_liberar(handle)
+        j = j + 1
+    }
+    lista_liberar(lineas)
+    td_liberar(td_contenido)
+    
+    si fuente_ok == 1 {
+        liberar_fuente(fuente)
+    }
+    
+    ray_close_window()
+    imprimir_texto("👋 Fedit cerrado.")
+    memoria_reporte()
+}

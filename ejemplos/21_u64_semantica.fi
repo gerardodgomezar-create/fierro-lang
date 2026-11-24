@@ -1,0 +1,37 @@
+cat > ejemplos/21_u64_semantica.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE SEMANTICA U64 ===")
+    
+    probar "shift logico u64" {
+        // 0x8000000000000000 tiene el bit mas alto en 1
+        // >> 1 debe dar 0x4000000000000000 (bit alto se convierte en 0)
+        // Si fuera ashr (con signo), daria 0xC000000000000000 (extiende el bit de signo)
+        crear x: u64 = 0x8000000000000000
+        crear y: u64 = x >> 1
+        afirmar y == 0x4000000000000000
+    }
+    
+    probar "division y modulo u64" {
+        crear a: u64 = 100
+        crear b: u64 = 7
+        afirmar a / b == 14
+        afirmar a % b == 2
+    }
+    
+    probar "comparacion u64 con valores grandes" {
+        // 0xFFFFFFFFFFFFFFFF como u64 es el maximo valor
+        // como i64 (con signo) seria -1
+        // Con comparacion con signo, -1 > 1 es falso
+        // Con comparacion sin signo, 0xFFF...F > 1 es verdadero
+        crear c: u64 = 0xFFFFFFFFFFFFFFFF
+        crear d: u64 = 1
+        afirmar c > d
+    }
+    
+    imprimir_texto("Todos los tests de semantica u64 pasaron")
+    devolver 0
+}
+EOF

@@ -1,0 +1,21 @@
+// ==========================================
+// 📐 LIBRERÍA DE MATEMÁTICAS (100% Fierro)
+// ==========================================
+externo laburo raiz_cuadrada(n: f64) : f64
+externo laburo seno(rad: f64) : f64
+externo laburo coseno(rad: f64) : f64
+externo laburo tangente(rad: f64) : f64
+externo laburo potencia(base: f64, exp: f64) : f64
+externo laburo logaritmo(n: f64) : f64
+externo laburo redondear(n: f64) : i64
+externo laburo valor_absoluto(n: f64) : f64
+
+laburo calcular_area_circulo(radio: f64) : f64 {
+    crear pi: f64 = 3.14159265359
+    devolver pi * potencia(radio, 2.0)
+}
+
+laburo calcular_hipotenusa(cateto_a: f64, cateto_b: f64) : f64 {
+    crear suma_cuadrados: f64 = potencia(cateto_a, 2.0) + potencia(cateto_b, 2.0)
+    devolver raiz_cuadrada(suma_cuadrados)
+}

@@ -1,0 +1,33 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo texto_a_bytes(cadena: texto, salida: [u64, 1000]) : u64
+
+usar "stdlib/cripto/sha3.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== SHA3-256 CON STRINGS ===")
+
+    crear bytes: [u64, 1000]
+    crear hash: [u64, 4]
+
+    // Hashear "abc" directamente desde string
+    crear longitud: u64 = texto_a_bytes("abc", bytes)
+    sha3_256(bytes, longitud, hash)
+
+    imprimir_texto("SHA3-256 de 'abc':")
+    imprimir_i64(hash[0])
+    imprimir_i64(hash[1])
+    imprimir_i64(hash[2])
+    imprimir_i64(hash[3])
+
+    // Vector oficial NIST para "abc"
+    probar "SHA3-256 de 'abc' via string" {
+        afirmar hash[0] == 0xB225E24FA75D983A
+        afirmar hash[1] == 0xBD90D36B2D175C04
+        afirmar hash[2] == 0x5B529D3E6E085F85
+        afirmar hash[3] == 0x3215431145E2BF46
+    }
+
+    imprimir_texto("=== INTEGRACIÓN STRING OK ===")
+    devolver 0
+}

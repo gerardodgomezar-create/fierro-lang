@@ -1,0 +1,42 @@
+cat > ejemplos/18_bitwise.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE OPERADORES BIT A BIT ===")
+    
+    // Y bit a bit: 5 (0101) & 3 (0011) = 1 (0001)
+    imprimir_texto("5 & 3 =")
+    imprimir_i64(5 & 3)
+    
+    // O bit a bit: 5 (0101) | 3 (0011) = 7 (0111)
+    imprimir_texto("5 | 3 =")
+    imprimir_i64(5 | 3)
+    
+    // O exclusivo: 5 (0101) ^ 3 (0011) = 6 (0110)
+    imprimir_texto("5 ^ 3 =")
+    imprimir_i64(5 ^ 3)
+    
+    // NOT bit a bit: ~0 = -1 (todos los bits en 1)
+    imprimir_texto("~0 =")
+    imprimir_i64(~0)
+    
+    // Desplazamiento izquierda: 1 << 4 = 16
+    imprimir_texto("1 << 4 =")
+    imprimir_i64(1 << 4)
+    
+    // Desplazamiento derecha: 32 >> 2 = 8
+    imprimir_texto("32 >> 2 =")
+    imprimir_i64(32 >> 2)
+    
+    // Rotacion izquierda: 1 <<< 4 = 16
+    imprimir_texto("1 <<< 4 =")
+    imprimir_i64(1 <<< 4)
+    
+    // Rotacion derecha: 16 >>> 4 = 1
+    imprimir_texto("16 >>> 4 =")
+    imprimir_i64(16 >>> 4)
+    
+    devolver 0
+}
+EOF

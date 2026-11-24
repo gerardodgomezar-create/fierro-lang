@@ -1,0 +1,91 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== EXTRACTOR JSON 100% FIERRO ===")
+
+    crear config_json: texto = texto_nuevo()
+    texto_agregar_char(config_json, 123)
+    texto_agregar_char(config_json, 34)
+    texto_agregar(config_json, "nombre")
+    texto_agregar_char(config_json, 34)
+    texto_agregar_char(config_json, 58)
+    texto_agregar_char(config_json, 34)
+    texto_agregar(config_json, "Fierro")
+    texto_agregar_char(config_json, 34)
+    texto_agregar_char(config_json, 44)
+    texto_agregar_char(config_json, 34)
+    texto_agregar(config_json, "version")
+    texto_agregar_char(config_json, 34)
+    texto_agregar_char(config_json, 58)
+    texto_agregar(config_json, "1")
+    texto_agregar_char(config_json, 44)
+    texto_agregar_char(config_json, 34)
+    texto_agregar(config_json, "activo")
+    texto_agregar_char(config_json, 34)
+    texto_agregar_char(config_json, 58)
+    texto_agregar(config_json, "true")
+    texto_agregar_char(config_json, 44)
+    texto_agregar_char(config_json, 34)
+    texto_agregar(config_json, "puerto")
+    texto_agregar_char(config_json, 34)
+    texto_agregar_char(config_json, 58)
+    texto_agregar(config_json, "8080")
+    texto_agregar_char(config_json, 125)
+
+    probar "Extraer string" {
+        crear nombre: texto = json_obtener_valor(config_json, "nombre")
+        crear esperado: texto = texto_desde("Fierro")
+        afirmar texto_iguales(nombre, esperado) == 1
+        texto_liberar(nombre)
+        texto_liberar(esperado)
+    }
+
+    probar "Extraer numero (como texto)" {
+        crear puerto: texto = json_obtener_valor(config_json, "puerto")
+        crear esperado: texto = texto_desde("8080")
+        afirmar texto_iguales(puerto, esperado) == 1
+        texto_liberar(puerto)
+        texto_liberar(esperado)
+    }
+
+    probar "Extraer booleano" {
+        crear activo: texto = json_obtener_valor(config_json, "activo")
+        crear esperado: texto = texto_desde("true")
+        afirmar texto_iguales(activo, esperado) == 1
+        texto_liberar(activo)
+        texto_liberar(esperado)
+    }
+
+    probar "Clave inexistente" {
+        crear faltante: texto = json_obtener_valor(config_json, "autor")
+        afirmar texto_longitud(faltante) == 0
+        texto_liberar(faltante)
+    }
+
+    probar "Generar reporte desde JSON" {
+        crear nombre: texto = json_obtener_valor(config_json, "nombre")
+        crear version: texto = json_obtener_valor(config_json, "version")
+        
+        crear linea1: texto = texto_desde("Sistema: ")
+        texto_agregar(linea1, texto_como_texto(nombre))
+        
+        crear linea2: texto = texto_desde("Version: ")
+        texto_agregar(linea2, texto_como_texto(version))
+
+        imprimir_texto(texto_como_texto(linea1))
+        imprimir_texto(texto_como_texto(linea2))
+
+        texto_liberar(nombre)
+        texto_liberar(version)
+        texto_liberar(linea1)
+        texto_liberar(linea2)
+    }
+
+    texto_liberar(config_json)
+    
+    imprimir_texto("=== TODOS LOS TESTS JSON PASARON ===")
+    devolver 0
+}

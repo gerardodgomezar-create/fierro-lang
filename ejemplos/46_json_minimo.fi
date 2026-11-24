@@ -1,0 +1,39 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== TEST JSON MINIMO ===")
+    
+    crear json_simple: texto = texto_nuevo()
+    texto_agregar_char(json_simple, 123)  // {
+    texto_agregar_char(json_simple, 34)   // "
+    texto_agregar(json_simple, "nombre")
+    texto_agregar_char(json_simple, 34)   // "
+    texto_agregar_char(json_simple, 58)   // :
+    texto_agregar_char(json_simple, 34)   // "
+    texto_agregar(json_simple, "Fierro")
+    texto_agregar_char(json_simple, 34)   // "
+    texto_agregar_char(json_simple, 125)  // }
+    
+    imprimir_texto("JSON construido:")
+    imprimir_texto(texto_como_texto(json_simple))
+    imprimir_texto("---")
+    
+    // 🛡️ CORRECCIÓN: Convertir el literal a TextoDinamico
+    crear ruta_td: texto = texto_desde("nombre")
+    
+    imprimir_texto("Test 1: json_obtener_texto con ruta 'nombre'")
+    crear valor1: texto = json_obtener_texto(ruta_td, json_simple)
+    
+    imprimir_texto("Valor extraido:")
+    imprimir_texto(texto_como_texto(valor1))
+    
+    texto_liberar(valor1)
+    texto_liberar(ruta_td)
+    texto_liberar(json_simple)
+    
+    imprimir_texto("=== TEST COMPLETADO ===")
+    devolver 0
+}

@@ -1,0 +1,84 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/texto.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== STRINGS DINAMICOS NATIVOS ===")
+    
+    probar "Creacion y longitud" {
+        crear saludo: texto = texto_desde("Hola Fierro")
+        afirmar texto_longitud(saludo) == 11
+        texto_liberar(saludo)
+    }
+    
+    probar "Agregar texto" {
+        crear td: texto = texto_desde("Hola")
+        texto_agregar(td, " Mundo")
+        afirmar texto_longitud(td) == 10
+        
+        afirmar texto_contiene(td, "Hola") == 1
+        afirmar texto_contiene(td, "Mundo") == 1
+        texto_liberar(td)
+    }
+    
+    probar "Buscar y contiene" {
+        crear td: texto = texto_desde("Fierro es un lenguaje poderoso")
+        afirmar texto_contiene(td, "lenguaje") == 1
+        afirmar texto_contiene(td, "Python") == 0
+        afirmar texto_buscar(td, "lenguaje") == 13
+        texto_liberar(td)
+    }
+    
+    probar "Reemplazar" {
+        crear td: texto = texto_desde("Me gusta Java")
+        texto_reemplazar(td, "Java", "Fierro")
+        afirmar texto_contiene(td, "Fierro") == 1
+        afirmar texto_contiene(td, "Java") == 0
+        texto_liberar(td)
+    }
+    
+    probar "Substring" {
+        crear td: texto = texto_desde("Hola Mundo Fierro")
+        crear sub: texto = texto_substring(td, 5, 10)
+        afirmar texto_contiene(sub, "Mundo") == 1
+        texto_liberar(sub)
+        texto_liberar(td)
+    }
+    
+    probar "Contar ocurrencias (100% Fierro)" {
+        crear td: texto = texto_desde("abcabcabc")
+        crear count: i64 = texto_contar_ocurrencias(td, "abc")
+        afirmar count == 3
+        texto_liberar(td)
+    }
+    
+    probar "Mayusculas y minusculas (100% Fierro)" {
+        crear td: texto = texto_desde("Hola Fierro")
+        crear mayus: texto = texto_a_mayusculas(td)
+        afirmar texto_contiene(mayus, "HOLA") == 1
+        afirmar texto_contiene(mayus, "FIERRO") == 1
+        
+        crear minus: texto = texto_a_minusculas(td)
+        afirmar texto_contiene(minus, "hola") == 1
+        afirmar texto_contiene(minus, "fierro") == 1
+        
+        texto_liberar(mayus)
+        texto_liberar(minus)
+        texto_liberar(td)
+    }
+    
+    probar "Crecimiento dinamico" {
+        crear td: texto = texto_nuevo()
+        crear i: i64 = 0
+        mientras i < 100 {
+            texto_agregar(td, "abc")
+            i = i + 1
+        }
+        afirmar texto_longitud(td) == 300
+        texto_liberar(td)
+    }
+    
+    imprimir_texto("=== TODOS LOS TESTS PASARON ===")
+    devolver 0
+}

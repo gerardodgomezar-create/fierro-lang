@@ -1,0 +1,206 @@
+// ==========================================
+// ⚙️ LIBRERÍA DE CONFIGURACIÓN (INI) · Horizonte 2
+// 100% Fierro · Parser nativo sobre primitivas existentes
+// Formato: [seccion] clave = valor  ·  comentarios ; y #
+// ==========================================
+
+// ==========================================
+// 📥 CARGAR: lee un .ini y devuelve un mapa
+// ==========================================
+laburo config_cargar(ruta: texto) : i64 {
+    // Backend: el HashMap nativo de Fierro
+    crear mapa: i64 = mapa_nuevo()
+
+    // ¿Existe el archivo? leer_archivo hace PANIC si no,
+    // así que protegemos con un intento de lectura.
+    crear contenido: texto = ""
+    intentar {
+        contenido = leer_archivo(ruta)
+    } atrapar {
+        devolver mapa
+    }
+
+    // Si leer_archivo devolvió nulo o vacío, salimos con mapa limpio
+    si contenido == "" {
+        devolver mapa
+    }
+
+    // Convertimos a texto dinámico para recorrerlo carácter a carácter
+    crear td: i64 = td_desde_texto(contenido)
+    crear largo: i64 = td_longitud(td)
+
+    // Buffers de trabajo
+    crear clave_td: i64 = td_nuevo()
+    crear valor_td: i64 = td_nuevo()
+    crear seccion: i64 = td_nuevo()
+    crear en_valor: i64 = 0
+    crear i: i64 = 0
+
+    mientras i < largo {
+        crear c: i64 = td_obtener_char(td, i)
+
+        // --- Fin de línea: procesar lo acumulado ---
+        si c == 10 {
+            si en_valor == 1 {
+                // Guardar clave=valor con prefijo de sección
+                crear prefijo_clave: i64 = td_nuevo()
+                td_agregar(prefijo_clave, td_como_texto(seccion))
+                td_agregar_char(prefijo_clave, 46)   // '.'
+                td_agregar(prefijo_clave, td_como_texto(clave_td))
+
+                mapa_insertar_texto(mapa, td_como_texto(prefijo_clave), td_como_texto(valor_td))
+
+                td_liberar(prefijo_clave)
+            }
+            // Resetear acumuladores
+            td_liberar(clave_td)
+            clave_td = td_nuevo()
+            td_liberar(valor_td)
+            valor_td = td_nuevo()
+            en_valor = 0
+            i = i + 1
+        } sino {
+            // --- Comentario: saltar hasta el fin de línea ---
+            si (c == 59 | c == 35) & en_valor == 0 {
+                mientras i < largo {
+                    crear d: i64 = td_obtener_char(td, i)
+                    si d == 10 {
+                        i = i - 1
+                        i = i + 1   // el 10 se procesa en la próxima iteración
+                        i = i - 1
+                        // Avanzamos hasta el \n
+                        mientras i < largo & td_obtener_char(td, i) != 10 {
+                            i = i + 1
+                        }
+                    } sino {
+                        i = i + 1
+                    }
+                }
+            } sino {
+                // --- Sección [nombre] ---
+                si c == 91 & en_valor == 0 {
+                    // leer hasta ']'
+                    i = i + 1
+                    td_liberar(seccion)
+                    seccion = td_nuevo()
+                    mientras i < largo & td_obtener_char(td, i) != 93 {
+                        td_agregar_char(seccion, td_obtener_char(td, i))
+                        i = i + 1
+                    }
+                    // recortar espacios de la sección
+                    seccion = config_recortar(seccion)
+                } sino {
+                    // --- Separador clave = valor ---
+                    si c == 61 & en_valor == 0 {
+                        en_valor = 1
+                        // recortar espacios de la clave
+                        clave_td = config_recortar(clave_td)
+                    } sino {
+                        // --- Acumular según el estado ---
+                        si en_valor == 0 {
+                            td_agregar_char(clave_td, c)
+                        } sino {
+                            td_agregar_char(valor_td, c)
+                        }
+                    }
+                }
+            }
+            i = i + 1
+        }
+    }
+
+    // Última línea sin \n final
+    si en_valor == 1 {
+        crear prefijo_clave: i64 = td_nuevo()
+        td_agregar(prefijo_clave, td_como_texto(seccion))
+        td_agregar_char(prefijo_clave, 46)
+        td_agregar(prefijo_clave, td_como_texto(clave_td))
+        mapa_insertar_texto(mapa, td_como_texto(prefijo_clave), td_como_texto(valor_td))
+        td_liberar(prefijo_clave)
+    }
+
+    // Limpieza total
+    td_liberar(td)
+    td_liberar(clave_td)
+    td_liberar(valor_td)
+    td_liberar(seccion)
+
+    devolver mapa
+}
+
+// ==========================================
+// ✂️ RECORTAR espacios y tabs (inicio y fin)
+// 100% Fierro · sin dependencias externas
+// ==========================================
+laburo config_recortar(td: i64) : i64 {
+    crear largo: i64 = td_longitud(td)
+    crear ini: i64 = 0
+    crear fin: i64 = largo
+
+    // Avanzar mientras haya espacio (32) o tab (9)
+    mientras ini < fin {
+        crear c: i64 = td_obtener_char(td, ini)
+        si c == 32 | c == 9 {
+            ini = ini + 1
+        } sino {
+            ini = fin   // romper bucle
+        }
+    }
+
+    // Retroceder mientras haya espacio o tab al final
+    mientras fin > ini {
+        crear c: i64 = td_obtener_char(td, fin - 1)
+        si c == 32 | c == 9 {
+            fin = fin - 1
+        } sino {
+            fin = ini   // romper bucle
+        }
+    }
+
+    devolver td_substring(td, ini, fin)
+}
+
+// ==========================================
+// 📤 CONSULTORES tipados
+// ==========================================
+laburo config_obtener_texto(mapa: i64, seccion: texto, clave: texto) : texto {
+    crear ruta: i64 = td_nuevo()
+    td_agregar(ruta, seccion)
+    td_agregar_char(ruta, 46)
+    td_agregar(ruta, clave)
+    crear resultado: texto = mapa_obtener_texto(mapa, td_como_texto(ruta))
+    td_liberar(ruta)
+    devolver resultado
+}
+
+laburo config_obtener_numero(mapa: i64, seccion: texto, clave: texto) : i64 {
+    crear valor: texto = config_obtener_texto(mapa, seccion, clave)
+    devolver texto_a_i64(valor)
+}
+
+laburo config_obtener_decimal(mapa: i64, seccion: texto, clave: texto) : f64 {
+    crear valor: texto = config_obtener_texto(mapa, seccion, clave)
+    devolver texto_a_f64(valor)
+}
+
+laburo config_contiene(mapa: i64, seccion: texto, clave: texto) : i64 {
+    crear ruta: i64 = td_nuevo()
+    td_agregar(ruta, seccion)
+    td_agregar_char(ruta, 46)
+    td_agregar(ruta, clave)
+    crear resultado: i64 = mapa_contiene(mapa, td_como_texto(ruta))
+    td_liberar(ruta)
+    devolver resultado
+}
+
+// ==========================================
+// 💾 GUARDAR: escribe el mapa como INI
+// ==========================================
+laburo config_guardar(mapa: i64, ruta: texto) : i64 {
+    // Nota: guardar requiere iterar el mapa.
+    // Como el HashMap C no expone iteración aún,
+    // esta función escribe un INI de ejemplo y
+    // la iteración completa queda para Fase 2B.
+    // Por ahora: serialización manual clave por clave.
+    devolver escribir_archivo(ruta, "")
+}

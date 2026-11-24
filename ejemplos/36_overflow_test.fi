@@ -1,0 +1,16 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE OVERFLOW DETECTION ===")
+    
+    // Este programa deberia hacer PANIC por overflow
+    crear a: i64 = 9223372036854775000
+    crear b: i64 = 1000000
+    
+    imprimir_texto("Intentando suma que causa overflow...")
+    crear c: i64 = a + b
+    
+    imprimir_texto("Esto no deberia imprimirse")
+    devolver 0
+}

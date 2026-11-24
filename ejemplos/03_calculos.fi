@@ -1,0 +1,14 @@
+cat > ejemplos/03_calculos.fi << 'EOF'
+externo laburo puts(msg: texto) : vacio
+
+laburo inicio() {
+    crear x: i64 = 10
+    crear y: i64 = 20
+    crear suma: i64 = x + y
+    crear resto: i64 = y - x
+    crear producto: i64 = x * y
+    
+    puts("Calculos realizados con exito")
+    devolver 0
+}
+EOF

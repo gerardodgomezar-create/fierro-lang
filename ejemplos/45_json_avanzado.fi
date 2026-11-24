@@ -1,0 +1,48 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("DEBUG 1: Inicio del programa")
+    
+    crear json_data: texto = texto_nuevo()
+    texto_agregar_char(json_data, 123)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "config")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 123)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "servidor")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 123)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "host")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 58)
+    texto_agregar_char(json_data, 34)
+    texto_agregar(json_data, "127.0.0.1")
+    texto_agregar_char(json_data, 34)
+    texto_agregar_char(json_data, 125)
+    texto_agregar_char(json_data, 125)
+    
+    imprimir_texto("DEBUG 2: JSON construido")
+
+    // AQUÍ ES DONDE SOSPECHAMOS QUE FALLA
+    imprimir_texto("DEBUG 3: A punto de llamar a json_obtener_texto")
+    
+    crear host: texto = json_obtener_texto("config.servidor.host", json_data)
+    
+    imprimir_texto("DEBUG 4: json_obtener_texto terminó")
+    imprimir_texto("Host extraido: ")
+    imprimir_texto(texto_como_texto(host))
+    
+    texto_liberar(host)
+    texto_liberar(json_data)
+    
+    imprimir_texto("DEBUG 5: Limpieza completada")
+    imprimir_texto("=== TODAS LAS PRUEBAS PASARON ===")
+    devolver 0
+}

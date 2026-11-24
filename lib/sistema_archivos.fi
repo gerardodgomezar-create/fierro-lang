@@ -1,0 +1,67 @@
+// ==========================================
+// 📁 SISTEMA DE ARCHIVOS · Horizonte 2
+// 100% Fierro · Lógica nativa sobre primitivas C
+// ==========================================
+
+// --- Primitivas del runtime C ---
+externo laburo fs_ruta_actual() : texto
+externo laburo fs_existe(ruta: texto) : i64
+externo laburo fs_es_carpeta(ruta: texto) : i64
+externo laburo fs_crear_carpeta(ruta: texto) : i64
+
+externo laburo fs_listar_directorio(ruta: texto) : i64
+externo laburo fs_lista_longitud(handle: i64) : i64
+externo laburo fs_lista_nombre(handle: i64, indice: i64) : texto
+externo laburo fs_lista_liberar(handle: i64) : vacio
+
+// --- Funciones de alto nivel (Lógica 100% Fierro) ---
+
+// Filtra archivos de un directorio por su extensión (ej: ".fi")
+// Devuelve una lista de handles de TextoDinamico (i64)
+laburo filtrar_por_extension(ruta: texto, extension: texto) : i64 {
+    crear handle: i64 = fs_listar_directorio(ruta)
+    si handle == 0 {
+        devolver 0
+    }
+    
+    crear resultado: i64 = lista_nueva_i64()
+    crear total: i64 = fs_lista_longitud(handle)
+    crear i: i64 = 0
+    
+    mientras i < total {
+        crear nombre: texto = fs_lista_nombre(handle, i)
+        crear len_nombre: i64 = longitud_texto(nombre)
+        crear len_ext: i64 = longitud_texto(extension)
+        
+        si len_nombre >= len_ext {
+            crear inicio: i64 = len_nombre - len_ext
+            crear td_nombre: i64 = td_desde_texto(nombre)
+            crear sufijo_td: i64 = td_substring(td_nombre, inicio, len_nombre)
+            crear sufijo: texto = td_como_texto(sufijo_td)
+            
+            si sufijo == extension {
+                // Guardamos el nombre completo como un nuevo handle de texto
+                crear nombre_td: i64 = td_desde_texto(nombre)
+                lista_agregar_i64(resultado, nombre_td)
+            }
+            td_liberar(sufijo_td)
+            td_liberar(td_nombre)
+        }
+        i = i + 1
+    }
+    
+    fs_lista_liberar(handle)
+    devolver resultado
+}
+
+// Libera la memoria de una lista de textos generada por filtrar_por_extension
+laburo liberar_lista_textos(lista: i64) : vacio {
+    si lista == 0 { devolver }
+    crear total: i64 = lista_longitud_i64(lista)
+    crear i: i64 = 0
+    mientras i < total {
+        crear td_handle: i64 = lista_obtener_i64(lista, i)
+        td_liberar(td_handle)
+        i = i + 1
+    }
+}

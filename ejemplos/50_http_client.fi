@@ -1,0 +1,54 @@
+externo laburo crear_socket_tcp() : i64
+externo laburo conectar_socket(fd: i64, ip: texto, puerto: i64) : i64
+externo laburo enviar_datos(fd: i64, datos: texto) : i64
+externo laburo recibir_datos(fd: i64, buffer: texto, tamano: i64) : i64
+externo laburo cerrar_socket(fd: i64) : vacio
+externo laburo crear_buffer(tamano: i64) : texto
+externo laburo liberar_buffer(buffer: texto) : vacio
+externo laburo obtener_texto_buffer(buffer: texto) : texto
+
+laburo inicio() : vacio {
+    imprimir_texto("🌐 Iniciando Cliente HTTP Fierro...")
+    
+    crear socket: i64 = crear_socket_tcp()
+    si socket < 0 {
+        imprimir_texto("❌ Error al crear socket")
+        devolver
+    }
+    
+    crear ip: texto = "93.184.216.34"
+    crear puerto: i64 = 80
+    imprimir_texto("Conectando a: ")
+    imprimir_texto(ip)
+    
+    crear res_conexion: i64 = conectar_socket(socket, ip, puerto)
+    si res_conexion < 0 {
+        imprimir_texto("❌ Error al conectar")
+        cerrar_socket(socket)
+        devolver
+    }
+    
+    imprimir_texto("✅ Conectado. Enviando petición HTTP...")
+    crear peticion: texto = "GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n"
+    crear res_envio: i64 = enviar_datos(socket, peticion)
+    si res_envio < 0 {
+        imprimir_texto("❌ Error al enviar datos")
+        cerrar_socket(socket)
+        devolver
+    }
+    
+    imprimir_texto("✅ Enviado. Esperando respuesta...")
+    crear buffer: texto = crear_buffer(4096)
+    crear res_recv: i64 = recibir_datos(socket, buffer, 4096)
+    si res_recv > 0 {
+        imprimir_texto("✅ Respuesta recibida:")
+        crear respuesta: texto = obtener_texto_buffer(buffer)
+        imprimir_texto(respuesta)
+    } sino {
+        imprimir_texto("❌ Sin respuesta o conexión cerrada")
+    }
+    
+    liberar_buffer(buffer)
+    cerrar_socket(socket)
+    imprimir_texto("✅ Socket cerrado. ¡Prueba completada!")
+}

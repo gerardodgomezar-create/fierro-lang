@@ -1,0 +1,12 @@
+// ==========================================
+// 🖱️ LIBRERÍA GUI EXTRA (Interacción)
+// ==========================================
+
+externo laburo ray_draw_rectangle(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_get_mouse_x() : i64
+externo laburo ray_get_mouse_y() : i64
+externo laburo ray_is_mouse_pressed() : i64
+externo laburo ray_get_key_pressed() : i64
+externo laburo texto_a_f64(cad: texto) : f64
+externo laburo f64_a_texto(val: f64) : texto
+externo laburo texto_a_i64(cad: texto) : i64

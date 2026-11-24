@@ -1,0 +1,15 @@
+cat > ejemplos/08_modulos.fi << 'EOF'
+usar "matematica.fi"
+
+laburo inicio() : vacio {
+    crear x: i64 = 10
+    crear y: i64 = 5
+    
+    crear suma: i64 = sumar(x, y)
+    crear producto: i64 = multiplicar(x, y)
+    
+    imprimir_i64(suma)
+    imprimir_i64(producto)
+    devolver 0
+}
+EOF

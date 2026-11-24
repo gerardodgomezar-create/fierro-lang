@@ -1,0 +1,26 @@
+externo laburo imprimir_texto(msg: texto) : vacio
+
+usar "stdlib/cripto/sha3.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== VECTOR OFICIAL KECCAK-F1600 ===")
+
+    probar "Keccak-f1600 sobre estado cero" {
+        crear estado: [u64, 25]
+
+        desde i = 0 hasta 24 {
+            estado[i] = 0
+        }
+
+        keccak_f1600(estado)
+
+        afirmar estado[0] == 0xF1258F7940E1DDE7
+        afirmar estado[1] == 0x84D5CCF933C0478A
+        afirmar estado[2] == 0xD598261EA65AA9EE
+        afirmar estado[3] == 0xBD1547306F80494D
+        afirmar estado[4] == 0x8B284E056253D057
+    }
+
+    imprimir_texto("=== VECTOR KECCAK COMPLETADO ===")
+    devolver 0
+}

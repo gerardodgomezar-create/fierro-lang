@@ -1,0 +1,27 @@
+// ==========================================
+// 🧪 PRUEBA DEL ECOSISTEMA FIERRO
+// ==========================================
+
+usar "lib/matematicas.fi"
+usar "lib/fecha.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("🚀 Iniciando prueba del ecosistema 100% Fierro...")
+    
+    // 1. Prueba de Matemáticas
+    crear radio: f64 = 5.0
+    crear area: f64 = calcular_area_circulo(radio)
+    imprimir_texto("📐 Área de un círculo de radio 5.0 (redondeada):")
+    imprimir_i64(redondear(area))
+    
+    crear hipotenusa: f64 = calcular_hipotenusa(3.0, 4.0)
+    imprimir_texto("📐 Hipotenusa de triángulo 3-4:")
+    imprimir_i64(redondear(hipotenusa))
+    
+    // 2. Prueba de Fecha
+    crear ahora: i64 = obtener_timestamp()
+    imprimir_texto("📅 Timestamp actual de Unix:")
+    imprimir_i64(ahora)
+    
+    imprimir_texto("✅ ¡Ecosistema Fierro funcionando perfectamente!")
+}

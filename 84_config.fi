@@ -1,0 +1,260 @@
+// ==========================================
+// 🧪 PRUEBA DEL PARSER DE CONFIGURACIÓN
+// Horizonte 2 · lib/config.fi
+// ==========================================
+
+externo laburo fs_ruta_actual() : texto
+externo laburo fs_existe(ruta: texto) : i64
+externo laburo fs_es_carpeta(ruta: texto) : i64
+externo laburo fs_crear_carpeta(ruta: texto) : i64
+externo laburo fs_listar_directorio(ruta: texto) : i64
+externo laburo fs_lista_longitud(handle: i64) : i64
+externo laburo fs_lista_nombre(handle: i64, indice: i64) : texto
+externo laburo fs_lista_liberar(handle: i64) : vacio
+
+// ==========================================
+// ✂️ RECORTAR espacios/tabs/CR (inicio y fin)
+// ==========================================
+laburo config_recortar(td: i64) : i64 {
+    crear largo: i64 = td_longitud(td)
+    crear ini: i64 = 0
+    crear fin: i64 = largo
+    crear rompiendo: i64 = 0
+
+    mientras ini < fin & rompiendo == 0 {
+        crear c: i64 = td_obtener_char(td, ini)
+        si c == 32 | c == 9 | c == 13 {
+            ini = ini + 1
+        } sino {
+            rompiendo = 1
+        }
+    }
+
+    crear rompiendo2: i64 = 0
+    mientras fin > ini & rompiendo2 == 0 {
+        crear c: i64 = td_obtener_char(td, fin - 1)
+        si c == 32 | c == 9 | c == 13 {
+            fin = fin - 1
+        } sino {
+            rompiendo2 = 1
+        }
+    }
+
+    devolver td_substring(td, ini, fin)
+}
+
+// ==========================================
+// 📥 CARGAR: lee un .ini y devuelve un mapa
+// ==========================================
+laburo config_cargar(ruta: texto) : i64 {
+    crear mapa: i64 = mapa_nuevo()
+
+    crear contenido: texto = ""
+    intentar {
+        contenido = leer_archivo(ruta)
+    } atrapar {
+        devolver mapa
+    }
+
+    si contenido == "" {
+        devolver mapa
+    }
+
+    crear td: i64 = td_desde_texto(contenido)
+    crear largo: i64 = td_longitud(td)
+
+    crear clave_td: i64 = td_nuevo()
+    crear valor_td: i64 = td_nuevo()
+    crear seccion: i64 = td_nuevo()
+    crear en_valor: i64 = 0
+    crear i: i64 = 0
+
+    mientras i < largo {
+        crear c: i64 = td_obtener_char(td, i)
+
+        // Fin de línea: procesar lo acumulado
+        si c == 10 {
+            si en_valor == 1 {
+                crear kl: i64 = config_recortar(clave_td)
+                crear vl: i64 = config_recortar(valor_td)
+
+                crear prefijo_clave: i64 = td_nuevo()
+                td_agregar(prefijo_clave, td_como_texto(seccion))
+                td_agregar_char(prefijo_clave, 46)
+                td_agregar(prefijo_clave, td_como_texto(kl))
+
+                mapa_insertar_texto(mapa, td_como_texto(prefijo_clave), td_como_texto(vl))
+
+                td_liberar(prefijo_clave)
+                td_liberar(kl)
+                td_liberar(vl)
+            }
+            td_liberar(clave_td)
+            clave_td = td_nuevo()
+            td_liberar(valor_td)
+            valor_td = td_nuevo()
+            en_valor = 0
+            i = i + 1
+        } sino {
+            // Comentario: saltar hasta fin de línea
+            si (c == 59 | c == 35) & en_valor == 0 {
+                crear rompiendo_c: i64 = 0
+                mientras i < largo & rompiendo_c == 0 {
+                    si td_obtener_char(td, i) == 10 {
+                        rompiendo_c = 1
+                    } sino {
+                        i = i + 1
+                    }
+                }
+                // No sumamos i aquí: el \n se procesa en la próxima iteración
+            } sino {
+                // Sección [nombre]
+                si c == 91 & en_valor == 0 {
+                    i = i + 1
+                    td_liberar(seccion)
+                    seccion = td_nuevo()
+                    crear rompiendo_s: i64 = 0
+                    mientras i < largo & rompiendo_s == 0 {
+                        si td_obtener_char(td, i) == 93 {
+                            rompiendo_s = 1
+                        } sino {
+                            td_agregar_char(seccion, td_obtener_char(td, i))
+                            i = i + 1
+                        }
+                    }
+                    crear sec: i64 = config_recortar(seccion)
+                    td_liberar(seccion)
+                    seccion = sec
+                    i = i + 1
+                } sino {
+                    // Separador clave = valor
+                    si c == 61 & en_valor == 0 {
+                        en_valor = 1
+                        crear kl2: i64 = config_recortar(clave_td)
+                        td_liberar(clave_td)
+                        clave_td = kl2
+                        // 🛡️ FIX: consumir el '=' sin agregarlo al valor
+                        i = i + 1
+                    } sino {
+                        si en_valor == 0 {
+                            td_agregar_char(clave_td, c)
+                        } sino {
+                            td_agregar_char(valor_td, c)
+                        }
+                        i = i + 1
+                    }
+                }
+            }
+        }
+    }
+
+    // Última línea sin \n
+    si en_valor == 1 {
+        crear kl: i64 = config_recortar(clave_td)
+        crear vl: i64 = config_recortar(valor_td)
+
+        crear prefijo_clave: i64 = td_nuevo()
+        td_agregar(prefijo_clave, td_como_texto(seccion))
+        td_agregar_char(prefijo_clave, 46)
+        td_agregar(prefijo_clave, td_como_texto(kl))
+        mapa_insertar_texto(mapa, td_como_texto(prefijo_clave), td_como_texto(vl))
+        td_liberar(prefijo_clave)
+        td_liberar(kl)
+        td_liberar(vl)
+    }
+
+    td_liberar(td)
+    td_liberar(clave_td)
+    td_liberar(valor_td)
+    td_liberar(seccion)
+
+    devolver mapa
+}
+
+// ==========================================
+// 📤 CONSULTORES tipados
+// ==========================================
+laburo config_obtener_texto(mapa: i64, seccion: texto, clave: texto) : texto {
+    crear ruta: i64 = td_nuevo()
+    td_agregar(ruta, seccion)
+    td_agregar_char(ruta, 46)
+    td_agregar(ruta, clave)
+
+    crear handle: i64 = mapa_obtener_texto(mapa, td_como_texto(ruta))
+    crear copia: i64 = td_nuevo()
+    crear len: i64 = td_longitud(handle)
+    crear i: i64 = 0
+    mientras i < len {
+        td_agregar_char(copia, td_obtener_char(handle, i))
+        i = i + 1
+    }
+
+    td_liberar(handle)
+    td_liberar(ruta)
+
+    devolver td_como_texto(copia)
+}
+
+laburo config_obtener_numero(mapa: i64, seccion: texto, clave: texto) : i64 {
+    crear valor: texto = config_obtener_texto(mapa, seccion, clave)
+    devolver texto_a_i64(valor)
+}
+
+laburo config_obtener_decimal(mapa: i64, seccion: texto, clave: texto) : f64 {
+    crear valor: texto = config_obtener_texto(mapa, seccion, clave)
+    devolver texto_a_f64(valor)
+}
+
+// ==========================================
+// PROGRAMA DE PRUEBA
+// ==========================================
+laburo inicio() : vacio {
+    imprimir_texto("=== PARSER DE CONFIGURACIÓN INI ===")
+    imprimir_texto("")
+
+    si fs_existe("prueba.ini") == 0 {
+        imprimir_texto("❌ No se encuentra 'prueba.ini'. Crealo primero.")
+        devolver
+    }
+
+    imprimir_texto("Cargando prueba.ini...")
+    crear cfg: i64 = config_cargar("prueba.ini")
+
+    si mapa_tamano(cfg) == 0 {
+        imprimir_texto("❌ No se cargó ninguna clave.")
+        devolver
+    }
+
+    imprimir_texto("Claves encontradas: ")
+    imprimir_i64(mapa_tamano(cfg))
+    imprimir_texto("")
+
+    crear tema: texto = config_obtener_texto(cfg, "apariencia", "tema")
+    imprimir_texto("Tema: ")
+    imprimir_texto(tema)
+
+    crear fuente: texto = config_obtener_texto(cfg, "apariencia", "fuente")
+    imprimir_texto("Fuente: ")
+    imprimir_texto(fuente)
+
+    crear tamano: i64 = config_obtener_numero(cfg, "apariencia", "tamano")
+    imprimir_texto("Tamaño de fuente: ")
+    imprimir_i64(tamano)
+
+    crear tabulacion: i64 = config_obtener_numero(cfg, "editor", "tabulacion")
+    imprimir_texto("Tabulación: ")
+    imprimir_i64(tabulacion)
+
+    crear puerto: i64 = config_obtener_numero(cfg, "red", "puerto")
+    imprimir_texto("Puerto: ")
+    imprimir_i64(puerto)
+
+    crear timeout: f64 = config_obtener_decimal(cfg, "red", "timeout")
+    imprimir_texto("Timeout: ")
+    imprimir_f64(timeout)
+
+    mapa_liberar(cfg)
+
+    imprimir_texto("")
+    imprimir_texto("🎉 Parser de configuración verificado.")
+}

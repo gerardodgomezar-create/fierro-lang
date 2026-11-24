@@ -1,0 +1,21 @@
+cat > ejemplos/13_listas.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE LISTAS ===")
+    
+    crear numeros: Lista<i64> = [10, 20, 30, 40, 50]
+    
+    imprimir_texto("Primer elemento:")
+    imprimir_i64(numeros[0])
+    
+    imprimir_texto("Tercer elemento:")
+    imprimir_i64(numeros[2])
+    
+    imprimir_texto("Quinto elemento:")
+    imprimir_i64(numeros[4])
+    
+    devolver 0
+}
+EOF

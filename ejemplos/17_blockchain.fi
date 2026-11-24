@@ -1,0 +1,128 @@
+cat > ejemplos/17_blockchain.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+// ============================================
+// ESTRUCTURAS
+// ============================================
+estructura Transaccion {
+    origen: i64,
+    destino: i64,
+    monto: i64
+}
+
+// ============================================
+// FUNCIONES CON MANEJO DE ERRORES
+// ============================================
+laburo validar_transaccion(tx: Transaccion) : vacio {
+    si tx.monto <= 0 {
+        lanzar 1
+    }
+}
+
+// ============================================
+// FUNCIONES CON OPCIONALES
+// ============================================
+laburo buscar_transaccion(id: i64) : quizas i64 {
+    si id == 0 {
+        devolver nada
+    }
+    devolver id
+}
+
+// ============================================
+// FUNCIONES CON ITERADORES Y LAMBDAS
+// ============================================
+laburo procesar_bloque(bloque: Lista<i64>) : vacio {
+    imprimir_texto("Procesando bloque de transacciones:")
+    para cada monto en bloque {
+        crear validador = laburo_anonimo(m: i64) : i64 {
+            devolver m * 2
+        }
+        imprimir_i64(validador(monto))
+    }
+}
+
+// ============================================
+// FUNCIÓN PRINCIPAL CON SUITE DE TESTS
+// ============================================
+laburo inicio() : vacio {
+    imprimir_texto("=== VALIDADOR DE BLOCKCHAIN FIERRO ===")
+    
+    // TEST 1: Transacción válida
+    probar "transaccion valida con monto positivo" {
+        crear tx: Transaccion
+        tx.origen = 1
+        tx.destino = 2
+        tx.monto = 100
+        intentar {
+            validar_transaccion(tx)
+            afirmar 1 == 1
+        } atrapar {
+            afirmar 1 == 2
+        }
+    }
+    
+    // TEST 2: Transacción inválida (monto cero)
+    probar "transaccion invalida con monto cero" {
+        crear tx: Transaccion
+        tx.origen = 1
+        tx.destino = 2
+        tx.monto = 0
+        intentar {
+            validar_transaccion(tx)
+            afirmar 1 == 2
+        } atrapar {
+            afirmar 1 == 1
+        }
+    }
+    
+    // TEST 3: Búsqueda de transacción existente
+    probar "busqueda de transaccion existente" {
+        crear resultado: quizas i64 = buscar_transaccion(42)
+        segun resultado {
+            nada => {
+                afirmar 1 == 2
+            }
+            valor => {
+                afirmar valor == 42
+            }
+        }
+    }
+    
+    // TEST 4: Búsqueda de transacción inexistente
+    probar "busqueda de transaccion inexistente" {
+        crear resultado: quizas i64 = buscar_transaccion(0)
+        segun resultado {
+            nada => {
+                afirmar 1 == 1
+            }
+            valor => {
+                afirmar 1 == 2
+            }
+        }
+    }
+    
+    // TEST 5: Procesamiento de bloque con iteradores
+    probar "procesamiento de bloque con iteradores" {
+        crear bloque: Lista<i64> = [10, 20, 30]
+        crear suma: i64 = 0
+        para cada monto en bloque {
+            suma = suma + monto
+        }
+        afirmar suma == 60
+    }
+    
+    // TEST 6: Funciones anónimas
+    probar "funciones anonimas como valores" {
+        crear doblar = laburo_anonimo(x: i64) : i64 {
+            devolver x * 2
+        }
+        afirmar doblar(5) == 10
+        afirmar doblar(7) == 14
+    }
+    
+    imprimir_texto("=== TODOS LOS TESTS COMPLETADOS ===")
+    devolver 0
+}
+EOF

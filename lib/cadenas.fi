@@ -1,0 +1,74 @@
+// ==========================================
+// 📝 LIBRERÍA DE CADENAS (100% Fierro)
+// ==========================================
+
+externo laburo td_nuevo() : i64
+externo laburo td_desde_texto(cad: texto) : i64
+externo laburo td_agregar(td: i64, cad: texto) : vacio
+externo laburo td_longitud(td: i64) : i64
+externo laburo td_obtener_char(td: i64, indice: i64) : i64
+externo laburo td_buscar(td: i64, subcad: texto) : i64
+externo laburo td_contiene(td: i64, subcad: texto) : i64
+externo laburo td_reemplazar(td: i64, viejo: texto, nuevo: texto) : vacio
+externo laburo td_substring(td: i64, inicio: i64, fin: i64) : i64
+externo laburo td_como_texto(td: i64) : texto
+externo laburo td_liberar(td: i64) : vacio
+externo laburo longitud_texto(cad: texto) : i64
+
+// Funciones de alto nivel
+
+laburo cadena_desde(cad: texto) : i64 {
+    devolver td_desde_texto(cad)
+}
+
+laburo cadena_agregar(td: i64, cad: texto) : vacio {
+    td_agregar(td, cad)
+}
+
+laburo cadena_longitud(td: i64) : i64 {
+    devolver td_longitud(td)
+}
+
+laburo cadena_caracter_en(td: i64, indice: i64) : i64 {
+    devolver td_obtener_char(td, indice)
+}
+
+laburo cadena_buscar(td: i64, subcad: texto) : i64 {
+    devolver td_buscar(td, subcad)
+}
+
+laburo cadena_contiene(td: i64, subcad: texto) : i64 {
+    devolver td_contiene(td, subcad)
+}
+
+laburo cadena_reemplazar(td: i64, viejo: texto, nuevo: texto) : vacio {
+    td_reemplazar(td, viejo, nuevo)
+}
+
+laburo cadena_subcadena(td: i64, inicio: i64, fin: i64) : i64 {
+    devolver td_substring(td, inicio, fin)
+}
+
+laburo cadena_a_texto(td: i64) : texto {
+    devolver td_como_texto(td)
+}
+
+laburo cadena_liberar(td: i64) : vacio {
+    td_liberar(td)
+}
+
+// Funciones avanzadas
+
+laburo cadena_inicia_con(cad: texto, prefijo: texto) : i64 {
+    crear td: i64 = td_desde_texto(cad)
+    crear pos: i64 = td_buscar(td, prefijo)
+    td_liberar(td)
+    si pos == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo cadena_long(cad: texto) : i64 {
+    devolver longitud_texto(cad)
+}

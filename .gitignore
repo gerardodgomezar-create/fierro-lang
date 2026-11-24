@@ -1,0 +1,19 @@
+# Compilados de Rust
+target/
+
+# Objetos y ejecutables de C
+*.o
+*.exe
+*.out
+97_fedit
+94_demo_crypto
+fierro-lang
+
+# Archivos temporales y de sistema
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log

@@ -1,0 +1,73 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo leer_archivo(ruta: texto) : texto
+
+usar "stdlib/json.fi"
+
+laburo inicio() : vacio {
+    imprimir_texto("=== DEBUG JSON MINIMO ===")
+
+    crear ruta: texto = texto_desde("config.json")
+    crear contenido_c: texto = leer_archivo(texto_como_texto(ruta))
+
+    // contenido_c es char* crudo de C.
+    // NO usar texto_como_texto(contenido_c).
+    crear contenido: texto = td_desde_texto(contenido_c)
+
+    imprimir_texto("Archivo leido")
+    imprimir_texto("Longitud:")
+    imprimir_i64(texto_longitud(contenido))
+
+    imprimir_texto("---")
+    imprimir_texto("Probando json_saltar_espacios")
+    crear pos0: i64 = json_saltar_espacios(contenido, 0)
+    imprimir_i64(pos0)
+
+    imprimir_texto("---")
+    imprimir_texto("Probando JSON simple")
+
+    crear json_simple: texto = texto_nuevo()
+    texto_agregar_char(json_simple, 123)
+    texto_agregar_char(json_simple, 34)
+    texto_agregar(json_simple, "nombre")
+    texto_agregar_char(json_simple, 34)
+    texto_agregar_char(json_simple, 58)
+    texto_agregar_char(json_simple, 34)
+    texto_agregar(json_simple, "Fierro")
+    texto_agregar_char(json_simple, 34)
+    texto_agregar_char(json_simple, 125)
+
+    imprimir_texto("JSON:")
+    imprimir_texto(texto_como_texto(json_simple))
+
+    crear clave: texto = texto_desde("nombre")
+    crear valor: texto = json_extraer_clave(json_simple, clave)
+
+    imprimir_texto("Valor extraido:")
+    imprimir_texto(texto_como_texto(valor))
+    imprimir_texto("Longitud valor:")
+    imprimir_i64(texto_longitud(valor))
+
+    texto_liberar(valor)
+    texto_liberar(clave)
+
+    imprimir_texto("---")
+    imprimir_texto("Probando path simple")
+
+    crear path: texto = texto_desde("nombre")
+    crear valor2: texto = json_obtener_valor(json_simple, path)
+
+    imprimir_texto("Valor path:")
+    imprimir_texto(texto_como_texto(valor2))
+    imprimir_texto("Longitud path:")
+    imprimir_i64(texto_longitud(valor2))
+
+    texto_liberar(valor2)
+    texto_liberar(path)
+    texto_liberar(json_simple)
+    texto_liberar(contenido)
+    texto_liberar(ruta)
+
+    imprimir_texto("=== FIN DEBUG ===")
+    devolver 0
+}

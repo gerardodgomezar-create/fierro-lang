@@ -1,0 +1,20 @@
+cat > ejemplos/15_laburo_anonimo.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE FUNCIONES ANONIMAS ===")
+    
+    crear doblar = laburo_anonimo(x: i64) : i64 {
+        devolver x * 2
+    }
+    
+    imprimir_texto("El doble de 5 es:")
+    imprimir_i64(doblar(5))
+    
+    imprimir_texto("El doble de 10 es:")
+    imprimir_i64(doblar(10))
+    
+    devolver 0
+}
+EOF

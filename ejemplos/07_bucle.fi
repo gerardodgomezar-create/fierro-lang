@@ -1,0 +1,16 @@
+cat > ejemplos/07_bucle.fi << 'EOF'
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("=== BUCLE DESDE/HASTA ===")
+    
+    desde i = 1 hasta 5 {
+        imprimir_texto("Iteración número:")
+        imprimir_i64(i)
+    }
+    
+    imprimir_texto("¡Bucle completado!")
+    devolver 0
+}
+EOF

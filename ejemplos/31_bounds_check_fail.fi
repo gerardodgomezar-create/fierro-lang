@@ -1,0 +1,18 @@
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo inicio() : vacio {
+    imprimir_texto("Este programa deberia hacer PANIC")
+    
+    crear arr: [i64, 5]
+    arr[0] = 42
+    
+    // Acceso fuera de limites: indice 10 en array de tamano 5
+    // Deberia hacer panic con mensaje claro
+    imprimir_texto("Intentando acceder a arr[10]...")
+    crear x: i64 = arr[10]
+    
+    // Esta linea nunca deberia ejecutarse
+    imprimir_texto("Esto no deberia imprimirse")
+    
+    devolver 0
+}

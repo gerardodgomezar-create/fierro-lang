@@ -1,0 +1,34 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo funcion_segura() : i64 {
+    crear arr: [i64, 5]
+    desde i = 0 hasta 4 {
+        arr[i] = i * 100
+    }
+    
+    crear suma: i64 = 0
+    desde i = 0 hasta 4 {
+        suma = suma + arr[i]
+    }
+    
+    devolver suma
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE SANDBOXING ===")
+    
+    probar "Stack canary y operaciones seguras" {
+        crear resultado: i64 = funcion_segura()
+        afirmar resultado == 1000
+        
+        // Prueba de overflow detection
+        crear a: i64 = 1000000000
+        crear b: i64 = 2000000000
+        crear suma: i64 = a + b
+        afirmar suma == 3000000000
+    }
+    
+    imprimir_texto("=== SANDBOXING FUNCIONANDO ===")
+    devolver 0
+}

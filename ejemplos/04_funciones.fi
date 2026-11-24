@@ -1,0 +1,14 @@
+externo laburo puts(msg: texto) : vacio
+
+laburo multiplicar(a: i64, b: i64) : i64 {
+    crear resultado: i64 = a * b
+    devolver resultado
+}
+
+laburo inicio() {
+    crear x: i64 = 5
+    crear y: i64 = 8
+    crear total: i64 = multiplicar(x, y)
+    puts("Modularidad activada en Fierro")
+    devolver 0
+}

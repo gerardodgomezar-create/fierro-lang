@@ -1,0 +1,231 @@
+// ==========================================
+// 🧪 92_FORMATO.FI — Prueba de librería de formato
+// Horizonte 2 · Paso 2: Consolidación
+// Archivo autocontenido (sin 'usar')
+// ==========================================
+
+// 🆕 Función del runtime C: copia texto a ring buffer temporal
+// para poder liberar el handle td_* sin perder el contenido
+externo laburo texto_temporal(t: texto) : texto
+
+// ==========================================
+// 🔢 FORMATEO DE NÚMEROS (100% Fierro)
+// ==========================================
+
+// Convierte "1234567" en "1.234.567"
+laburo formato_numero_entero(n: i64) : texto {
+    crear texto_base: texto = i64_a_texto(n)
+    crear td_base: i64 = td_desde_texto(texto_base)
+    crear len: i64 = td_longitud(td_base)
+    crear resultado: i64 = td_nuevo()
+    crear i: i64 = 0
+
+    mientras i < len {
+        crear c: i64 = td_obtener_char(td_base, i)
+        td_agregar_char(resultado, c)
+        
+        crear restantes: i64 = len - 1 - i
+        
+        si restantes > 0 {
+            si restantes % 3 == 0 {
+                td_agregar_char(resultado, 46) // '.'
+            }
+        }
+        i = i + 1
+    }
+    td_liberar(td_base)
+    // 🛡️ Parche: copiar a temporal y liberar el handle
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+// Convierte 1234.5 en "1.234,50"
+laburo formato_numero_decimal(n: f64, decimales: i64) : texto {
+    crear texto_base: texto = f64_a_texto_prec(n, decimales)
+    crear td_base: i64 = td_desde_texto(texto_base)
+    crear pos_punto: i64 = td_buscar(td_base, ".")
+    
+    si pos_punto == -1 {
+        crear copia: texto = texto_temporal(td_como_texto(td_base))
+        td_liberar(td_base)
+        devolver formato_numero_entero(texto_a_i64(copia))
+    }
+
+    crear parte_entera_td: i64 = td_substring(td_base, 0, pos_punto)
+    crear parte_decimal_td: i64 = td_substring(td_base, pos_punto + 1, td_longitud(td_base))
+    
+    crear parte_entera_texto: texto = td_como_texto(parte_entera_td)
+    crear parte_entera_formateada: texto = formato_numero_entero(texto_a_i64(parte_entera_texto))
+    
+    crear resultado_final: i64 = td_desde_texto(parte_entera_formateada)
+    td_agregar_char(resultado_final, 44) // ','
+    td_agregar(resultado_final, td_como_texto(parte_decimal_td))
+
+    td_liberar(parte_entera_td)
+    td_liberar(parte_decimal_td)
+    td_liberar(td_base)
+
+    // 🛡️ Parche: copiar a temporal y liberar el handle
+    crear copia: texto = texto_temporal(td_como_texto(resultado_final))
+    td_liberar(resultado_final)
+    devolver copia
+}
+
+// ==========================================
+// 📅 FORMATEO DE FECHAS
+// ==========================================
+
+laburo _pad_cero(n: i64) : texto {
+    si n < 10 {
+        crear td: i64 = td_nuevo()
+        td_agregar_char(td, 48) // '0'
+        crear copia: i64 = td_desde_texto(i64_a_texto(n))
+        td_agregar(td, td_como_texto(copia))
+        td_liberar(copia)
+        // 🛡️ Parche
+        crear resultado: texto = texto_temporal(td_como_texto(td))
+        td_liberar(td)
+        devolver resultado
+    }
+    crear td: i64 = td_desde_texto(i64_a_texto(n))
+    crear resultado: texto = texto_temporal(td_como_texto(td))
+    td_liberar(td)
+    devolver resultado
+}
+
+laburo formato_fecha(timestamp: i64) : texto {
+    crear dia: texto = _pad_cero(fecha_parte(timestamp, 0))
+    crear mes: texto = _pad_cero(fecha_parte(timestamp, 1))
+    crear anio: i64 = fecha_parte(timestamp, 2)
+
+    crear resultado: i64 = td_nuevo()
+    td_agregar(resultado, dia)
+    td_agregar_char(resultado, 47) // '/'
+    td_agregar(resultado, mes)
+    td_agregar_char(resultado, 47) // '/'
+    crear td_anio: i64 = td_desde_texto(i64_a_texto(anio))
+    td_agregar(resultado, td_como_texto(td_anio))
+    td_liberar(td_anio)
+
+    // 🛡️ Parche: copiar a temporal y liberar el handle
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+laburo formato_fecha_hora(timestamp: i64) : texto {
+    crear fecha: texto = formato_fecha(timestamp)
+    crear hora: texto = _pad_cero(fecha_parte(timestamp, 3))
+    crear min: texto = _pad_cero(fecha_parte(timestamp, 4))
+
+    crear resultado: i64 = td_desde_texto(fecha)
+    td_agregar_char(resultado, 32) // ' '
+    td_agregar(resultado, hora)
+    td_agregar_char(resultado, 58) // ':'
+    td_agregar(resultado, min)
+
+    // 🛡️ Parche: copiar a temporal y liberar el handle
+    crear copia: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver copia
+}
+
+// ==========================================
+// 💾 TAMAÑO DE ARCHIVOS
+// ==========================================
+
+laburo formato_tamano_archivo(bytes: i64) : texto {
+    si bytes < 1024 {
+        crear td: i64 = td_nuevo()
+        td_agregar(td, i64_a_texto(bytes))
+        td_agregar(td, " B")
+        crear copia: texto = texto_temporal(td_como_texto(td))
+        td_liberar(td)
+        devolver copia
+    }
+    si bytes < 1048576 {
+        crear mb: f64 = texto_a_f64(i64_a_texto(bytes)) / 1024.0
+        crear td: i64 = td_nuevo()
+        td_agregar(td, formato_numero_decimal(mb, 2))
+        td_agregar(td, " KB")
+        crear copia: texto = texto_temporal(td_como_texto(td))
+        td_liberar(td)
+        devolver copia
+    }
+    si bytes < 1073741824 {
+        crear mb: f64 = texto_a_f64(i64_a_texto(bytes)) / 1048576.0
+        crear td: i64 = td_nuevo()
+        td_agregar(td, formato_numero_decimal(mb, 2))
+        td_agregar(td, " MB")
+        crear copia: texto = texto_temporal(td_como_texto(td))
+        td_liberar(td)
+        devolver copia
+    }
+    crear gb: f64 = texto_a_f64(i64_a_texto(bytes)) / 1073741824.0
+    crear td: i64 = td_nuevo()
+    td_agregar(td, formato_numero_decimal(gb, 2))
+    td_agregar(td, " GB")
+    crear copia: texto = texto_temporal(td_como_texto(td))
+    td_liberar(td)
+    devolver copia
+}
+
+// ==========================================
+// 🚀 PROGRAMA PRINCIPAL
+// ==========================================
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE LIBRERÍA FORMATO ===")
+    imprimir_texto("")
+
+    // 1. Números Enteros
+    imprimir_texto("--- Números Enteros ---")
+    imprimir_texto("1234 -> ")
+    imprimir_texto(formato_numero_entero(1234))
+    
+    imprimir_texto("1234567 -> ")
+    imprimir_texto(formato_numero_entero(1234567))
+    
+    imprimir_texto("1000000000 -> ")
+    imprimir_texto(formato_numero_entero(1000000000))
+    imprimir_texto("")
+
+    // 2. Números Decimales
+    imprimir_texto("--- Números Decimales ---")
+    imprimir_texto("1234.5 (2 dec) -> ")
+    imprimir_texto(formato_numero_decimal(1234.5, 2))
+    
+    imprimir_texto("9876543.21 (3 dec) -> ")
+    imprimir_texto(formato_numero_decimal(9876543.21, 3))
+    imprimir_texto("")
+
+    // 3. Fechas
+    imprimir_texto("--- Fechas ---")
+    crear ahora: i64 = tiempo_unix()
+    imprimir_texto("Timestamp actual: ")
+    imprimir_i64(ahora)
+    
+    imprimir_texto("Fecha: ")
+    imprimir_texto(formato_fecha(ahora))
+    
+    imprimir_texto("Fecha y Hora: ")
+    imprimir_texto(formato_fecha_hora(ahora))
+    imprimir_texto("")
+
+    // 4. Tamaño de Archivos
+    imprimir_texto("--- Tamaño de Archivos ---")
+    imprimir_texto("500 bytes -> ")
+    imprimir_texto(formato_tamano_archivo(500))
+    
+    imprimir_texto("1536 bytes -> ")
+    imprimir_texto(formato_tamano_archivo(1536))
+    
+    imprimir_texto("1536000 bytes -> ")
+    imprimir_texto(formato_tamano_archivo(1536000))
+    
+    imprimir_texto("2500000000 bytes -> ")
+    imprimir_texto(formato_tamano_archivo(2500000000))
+
+    imprimir_texto("")
+    imprimir_texto("🎉 Formateador verificado.")
+}

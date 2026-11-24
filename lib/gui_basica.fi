@@ -1,0 +1,117 @@
+// ==========================================
+// 🎨 LIBRERÍA GUI BÁSICA (Raylib)
+// Horizonte 2 · Paso 1: Consolidación
+// Abstrae los wrappers crudos de Raylib en 
+// funciones limpias y reutilizables en Fierro.
+// ==========================================
+
+// --- Declaraciones del Runtime C (Raylib) ---
+externo laburo ray_init_window(ancho: i64, alto: i64, titulo: texto) : vacio
+externo laburo ray_window_should_close() : i64
+externo laburo ray_begin_drawing() : vacio
+externo laburo ray_end_drawing() : vacio
+externo laburo ray_clear_background(r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_draw_text(texto: texto, x: i64, y: i64, size: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_close_window() : vacio
+externo laburo ray_draw_rectangle(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64, a: i64) : vacio
+externo laburo ray_get_mouse_x() : i64
+externo laburo ray_get_mouse_y() : i64
+externo laburo ray_is_mouse_pressed() : i64
+
+// ==========================================
+// 🛠️ FUNCIONES DE ALTO NIVEL
+// ==========================================
+
+// Inicializa y cierra la ventana
+laburo gui_iniciar(ancho: i64, alto: i64, titulo: texto) : vacio {
+    ray_init_window(ancho, alto, titulo)
+}
+
+laburo gui_cerrar() : vacio {
+    ray_close_window()
+}
+
+laburo gui_debe_cerrar() : i64 {
+    devolver ray_window_should_close()
+}
+
+// Control de frames
+laburo gui_empezar_frame() : vacio {
+    ray_begin_drawing()
+}
+
+laburo gui_terminar_frame() : vacio {
+    ray_end_drawing()
+}
+
+// Limpia la pantalla (Gris oscuro por defecto, estilo IDE moderno)
+laburo gui_limpiar_pantalla() : vacio {
+    ray_clear_background(30, 30, 30, 255)
+}
+
+laburo gui_limpiar_pantalla_color(r: i64, g: i64, b: i64) : vacio {
+    ray_clear_background(r, g, b, 255)
+}
+
+// Dibuja texto (Blanco por defecto)
+laburo gui_escribir(texto: texto, x: i64, y: i64, tamano: i64) : vacio {
+    ray_draw_text(texto, x, y, tamano, 255, 255, 255, 255)
+}
+
+// Dibuja texto con color personalizado
+laburo gui_escribir_color(texto: texto, x: i64, y: i64, tamano: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_text(texto, x, y, tamano, r, g, b, 255)
+}
+
+// Dibuja un rectángulo sólido
+laburo gui_rectangulo(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64) : vacio {
+    ray_draw_rectangle(x, y, w, h, r, g, b, 255)
+}
+
+// ==========================================
+// 🖱️ INTERACCIÓN Y BOTONES
+// ==========================================
+
+// Verifica si el mouse está dentro de un área rectangular
+laburo gui_mouse_en_area(x: i64, y: i64, w: i64, h: i64) : i64 {
+    crear mx: i64 = ray_get_mouse_x()
+    crear my: i64 = ray_get_mouse_y()
+
+    si mx >= x {
+        si mx <= (x + w) {
+            si my >= y {
+                si my <= (y + h) {
+                    devolver 1
+                }
+            }
+        }
+    }
+    devolver 0
+}
+
+// Dibuja un botón y devuelve 1 si se hizo clic en él
+laburo gui_boton(x: i64, y: i64, w: i64, h: i64, texto: texto) : i64 {
+    crear es_hover: i64 = gui_mouse_en_area(x, y, w, h)
+
+    // Cambiar color si el mouse está encima
+    si es_hover == 1 {
+        gui_rectangulo(x, y, w, h, 0, 150, 255) // Azul claro
+    } sino {
+        gui_rectangulo(x, y, w, h, 0, 100, 200) // Azul oscuro
+    }
+
+    // Calcular centro aproximado para el texto
+    crear len: i64 = longitud_texto(texto)
+    crear centro_x: i64 = x + (w / 2) - (len * 5)
+    crear centro_y: i64 = y + (h / 2) - 10
+
+    gui_escribir(texto, centro_x, centro_y, 20)
+
+    // Detectar clic
+    si es_hover == 1 {
+        si ray_is_mouse_pressed() == 1 {
+            devolver 1
+        }
+    }
+    devolver 0
+}

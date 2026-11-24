@@ -1,0 +1,27 @@
+// Prueba de promoción numérica
+laburo suma_mixta(a: i64, b: f64) : f64 {
+    devolver a + b  // ✅ I64 se promociona a F64
+}
+
+// Prueba de != 
+laburo son_distintos(a: i64, b: i64) : i64 {
+    si a != b {
+        devolver 1
+    }
+    devolver 0
+}
+
+// Prueba de parámetro duplicado (debe fallar)
+laburo duplicado(x: i64, x: i64) : i64 {
+    devolver x
+}
+
+// Prueba de tipo Vacio (debe fallar)
+laburo tipo_vacio() : i64 {
+    crear y: vacio = 5
+    devolver 0
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("Fase 2A activa")
+}

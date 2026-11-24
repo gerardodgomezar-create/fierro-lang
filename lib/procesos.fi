@@ -1,0 +1,66 @@
+// ==========================================
+// ⚙️ LIBRERÍA DE PROCESOS · Horizonte 2
+// 100% Fierro · Wrappers nativos sobre popen()
+// ==========================================
+
+externo laburo procesos_ejecutar(comando: texto) : texto
+externo laburo procesos_codigo_salida(comando: texto) : i64
+
+// ==========================================
+// 🛠️ Funciones de alto nivel (100% Fierro)
+// ==========================================
+
+// Compila un programa Fierro y devuelve la salida
+laburo procesos_compilar(ruta: texto) : texto {
+    crear comando: i64 = td_nuevo()
+    td_agregar(comando, "cargo run -- run ")
+    td_agregar(comando, ruta)
+    crear salida: texto = procesos_ejecutar(td_como_texto(comando))
+    td_liberar(comando)
+    devolver salida
+}
+
+// Ejecuta un binario ya compilado
+laburo procesos_ejecutar_binario(ruta: texto) : texto {
+    crear comando: i64 = td_nuevo()
+    td_agregar(comando, "./")
+    td_agregar(comando, ruta)
+    crear salida: texto = procesos_ejecutar(td_como_texto(comando))
+    td_liberar(comando)
+    devolver salida
+}
+
+// Verifica si un comando existe en el sistema
+laburo procesos_comando_existe(comando: texto) : i64 {
+    crear test: i64 = td_nuevo()
+    td_agregar(test, "which ")
+    td_agregar(test, comando)
+    td_agregar(test, " > /dev/null 2>&1")
+    crear codigo: i64 = procesos_codigo_salida(td_como_texto(test))
+    td_liberar(test)
+    si codigo == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+// Obtiene la versión de Cargo
+laburo procesos_version_cargo() : texto {
+    devolver procesos_ejecutar("cargo --version")
+}
+
+// Obtiene información del sistema
+laburo procesos_info_sistema() : texto {
+    devolver procesos_ejecutar("uname -a")
+}
+
+// Lista archivos .fi en un directorio
+laburo procesos_listar_fierro(ruta: texto) : texto {
+    crear comando: i64 = td_nuevo()
+    td_agregar(comando, "ls -1 ")
+    td_agregar(comando, ruta)
+    td_agregar(comando, "/*.fi 2>/dev/null")
+    crear salida: texto = procesos_ejecutar(td_como_texto(comando))
+    td_liberar(comando)
+    devolver salida
+}

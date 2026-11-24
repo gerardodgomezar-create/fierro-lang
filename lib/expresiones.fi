@@ -1,0 +1,34 @@
+// ==========================================
+// 🧮 LIBRERÍA DE EXPRESIONES MATEMÁTICAS
+// Motor Shunting-yard nativo · Horizonte 1
+// Precedencia real, paréntesis, funciones.
+// ==========================================
+
+externo laburo expresiones_evaluar(expr: texto) : f64
+externo laburo expresiones_valida(expr: texto) : i64
+externo laburo expresiones_error() : texto
+externo laburo expresiones_a_texto(expr: texto) : texto
+externo laburo expresiones_modo_grados(activo: i64) : vacio
+externo laburo expresiones_es_grados() : i64
+externo laburo expresiones_cantidad_tokens(expr: texto) : i64
+externo laburo i64_a_texto(valor: i64) : texto
+externo laburo f64_a_texto_prec(valor: f64, decimales: i64) : texto
+
+// ------------------------------------------
+// Atajos de alto nivel, 100% Fierro
+// ------------------------------------------
+laburo expr_usar_grados() : vacio {
+    expresiones_modo_grados(1)
+}
+
+laburo expr_usar_radianes() : vacio {
+    expresiones_modo_grados(0)
+}
+
+laburo expr_formatear(expr: texto, decimales: i64) : texto {
+    si expresiones_valida(expr) == 1 {
+        crear valor: f64 = expresiones_evaluar(expr)
+        devolver f64_a_texto_prec(valor, decimales)
+    }
+    devolver expresiones_error()
+}

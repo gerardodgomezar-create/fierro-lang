@@ -1,0 +1,42 @@
+// ==========================================
+// 📥 LIBRERÍA DE ENTRADA/SALIDA (100% Fierro)
+// ==========================================
+
+externo laburo leer_i64() : i64
+externo laburo leer_f64() : f64
+externo laburo leer_archivo(ruta: texto) : texto
+externo laburo escribir_archivo(ruta: texto, contenido: texto) : i64
+externo laburo imprimir_i64(valor: i64) : vacio
+externo laburo imprimir_texto(cad: texto) : vacio
+
+laburo leer_entero(mensaje: texto) : i64 {
+    imprimir_texto(mensaje)
+    devolver leer_i64()
+}
+
+laburo leer_decimal(mensaje: texto) : f64 {
+    imprimir_texto(mensaje)
+    devolver leer_f64()
+}
+
+laburo archivo_leer_completo(ruta: texto) : texto {
+    devolver leer_archivo(ruta)
+}
+
+laburo archivo_escribir_completo(ruta: texto, contenido: texto) : i64 {
+    devolver escribir_archivo(ruta, contenido)
+}
+
+laburo imprimir_linea(cad: texto) : vacio {
+    imprimir_texto(cad)
+}
+
+laburo imprimir_separador() : vacio {
+    imprimir_texto("────────────────────────────────────────")
+}
+
+laburo imprimir_titulo(titulo: texto) : vacio {
+    imprimir_separador()
+    imprimir_texto(titulo)
+    imprimir_separador()
+}

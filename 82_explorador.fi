@@ -1,0 +1,58 @@
+// ==========================================
+// 🧪 PRUEBA DEL EXPLORADOR DE ARCHIVOS
+// Horizonte 2 · lib/sistema_archivos.fi
+// ==========================================
+
+// 1. Declaraciones externas (el puente al runtime C)
+externo laburo fs_ruta_actual() : texto
+externo laburo fs_existe(ruta: texto) : i64
+externo laburo fs_es_carpeta(ruta: texto) : i64
+externo laburo fs_crear_carpeta(ruta: texto) : i64
+externo laburo fs_listar_directorio(ruta: texto) : i64
+externo laburo fs_lista_longitud(handle: i64) : i64
+externo laburo fs_lista_nombre(handle: i64, indice: i64) : texto
+externo laburo fs_lista_liberar(handle: i64) : vacio
+
+// 2. Función principal (¡NO LA BORRES NI LA COMENTES!)
+laburo inicio() : vacio {
+    imprimir_texto("=== EXPLORADOR DE ARCHIVOS FIERRO ===")
+
+    // 1. Obtener ruta actual
+    crear ruta: texto = fs_ruta_actual()
+    imprimir_texto("Ruta actual: ")
+    imprimir_texto(ruta)
+    imprimir_texto("")
+
+    // 2. Verificar si existe la carpeta 'lib'
+    si fs_existe("lib") == 1 {
+        imprimir_texto("✅ La carpeta 'lib' existe.")
+    } sino {
+        imprimir_texto("❌ La carpeta 'lib' NO existe.")
+    }
+
+    // 3. Listar archivos en el directorio actual
+    imprimir_texto("")
+    imprimir_texto("Listando contenido del directorio actual ('.')...")
+
+    crear archivos: i64 = fs_listar_directorio(".")
+    si archivos == 0 {
+        imprimir_texto("No se pudo listar el directorio.")
+    } sino {
+        crear total: i64 = fs_lista_longitud(archivos)
+        imprimir_texto("Elementos encontrados:")
+
+        crear i: i64 = 0
+        mientras i < total {
+            crear nombre: texto = fs_lista_nombre(archivos, i)
+            imprimir_texto("  📄 ")
+            imprimir_texto(nombre)
+            i = i + 1
+        }
+
+        // Limpieza de memoria (¡Gestión manual en Fierro!)
+        fs_lista_liberar(archivos)
+    }
+
+    imprimir_texto("")
+    imprimir_texto("🎉 Explorador verificado exitosamente.")
+}

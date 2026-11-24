@@ -1,0 +1,24 @@
+cat > ejemplos/10_errores.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo operacion_peligrosa() : vacio {
+    imprimir_texto("Iniciando operación crítica...")
+    lanzar 1
+    imprimir_texto("Esto nunca se imprimirá")
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== SISTEMA DE PRUEBA DE ERRORES ===")
+    
+    intentar {
+        operacion_peligrosa()
+    } atrapar {
+        imprimir_texto("¡Error detectado y contenido!")
+        imprimir_texto("El sistema sigue operativo.")
+    }
+    
+    imprimir_texto("Fin del programa.")
+    devolver 0
+}
+EOF

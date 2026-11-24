@@ -1,0 +1,99 @@
+// ==========================================
+// 📊 PROCESADOR DE CSV (100% Fierro)
+// ==========================================
+
+usar "lib/io.fi"
+usar "lib/cadenas.fi"
+usar "lib/colecciones.fi"
+
+laburo procesar_csv(ruta: texto) : vacio {
+    imprimir_titulo("Procesador de CSV (Edades)")
+    
+    // 1. Leer el archivo
+    crear contenido: texto = archivo_leer_completo(ruta)
+    crear td_contenido: i64 = cadena_desde(contenido)
+    crear len: i64 = cadena_longitud(td_contenido)
+    
+    // 2. Preparar lista para almacenar edades
+    crear lista_edades: i64 = lista_nueva_i64()
+    
+    // 3. Parser línea por línea
+    crear linea: i64 = td_nuevo()
+    crear i: i64 = 0
+    
+    mientras i < len {
+        crear car: i64 = cadena_caracter_en(td_contenido, i)
+        
+        si car == 10 { // '\n' (salto de línea)
+            // Procesar la línea acumulada: "Nombre,Edad"
+            crear txt_linea: texto = cadena_a_texto(linea)
+            crear td_linea: i64 = cadena_desde(txt_linea)
+            crear pos_coma: i64 = cadena_buscar(td_linea, ",")
+            
+            si pos_coma >= 0 {
+                // Extraer la parte después de la coma (la edad)
+                crear len_linea: i64 = cadena_longitud(td_linea)
+                crear td_edad: i64 = cadena_subcadena(td_linea, pos_coma + 1, len_linea)
+                crear txt_edad: texto = cadena_a_texto(td_edad)
+                
+                // Convertir texto a número y agregar a la lista
+                crear edad: i64 = texto_a_i64(txt_edad)
+                si edad > 0 {
+                    lista_agregar_i64(lista_edades, edad)
+                }
+                
+                cadena_liberar(td_edad)
+            }
+            
+            // Resetear el buffer de la línea
+            cadena_liberar(linea)
+            linea = td_nuevo()
+        } sino {
+            // Acumular carácter en la línea actual
+            td_agregar_char(linea, car)
+        }
+        i = i + 1
+    }
+    
+    // Procesar la última línea si no termina en '\n'
+    crear txt_linea: texto = cadena_a_texto(linea)
+    si cadena_longitud(cadena_desde(txt_linea)) > 0 {
+        crear td_linea: i64 = cadena_desde(txt_linea)
+        crear pos_coma: i64 = cadena_buscar(td_linea, ",")
+        si pos_coma >= 0 {
+            crear len_linea: i64 = cadena_longitud(td_linea)
+            crear td_edad: i64 = cadena_subcadena(td_linea, pos_coma + 1, len_linea)
+            crear txt_edad: texto = cadena_a_texto(td_edad)
+            crear edad: i64 = texto_a_i64(txt_edad)
+            si edad > 0 {
+                lista_agregar_i64(lista_edades, edad)
+            }
+            cadena_liberar(td_edad)
+        }
+    }
+    
+    // Limpieza de memoria
+    cadena_liberar(linea)
+    cadena_liberar(td_contenido)
+    
+    // 4. Mostrar estadísticas usando lib/colecciones.fi
+    imprimir_texto("")
+    imprimir_texto("📈 Estadísticas Calculadas:")
+    imprimir_texto("Cantidad de registros: ")
+    imprimir_i64(lista_longitud_i64(lista_edades))
+    
+    imprimir_texto("Edad Promedio: ")
+    imprimir_i64(lista_promedio(lista_edades))
+    
+    imprimir_texto("Edad Máxima: ")
+    imprimir_i64(lista_maximo(lista_edades))
+    
+    imprimir_texto("Edad Mínima: ")
+    imprimir_i64(lista_minimo(lista_edades))
+    imprimir_texto("")
+}
+
+laburo inicio() : vacio {
+    procesar_csv("datos.csv")
+    imprimir_texto("✅ Procesamiento de CSV completado exitosamente.")
+}

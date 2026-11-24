@@ -1,0 +1,76 @@
+// ==========================================
+// 🧪 PRUEBA DE LIBRERÍA DE PROCESOS
+// Horizonte 2 · lib/procesos.fi
+// ==========================================
+
+externo laburo procesos_ejecutar(comando: texto) : texto
+externo laburo procesos_codigo_salida(comando: texto) : i64
+externo laburo fs_existe(ruta: texto) : i64
+
+laburo verificar_herramienta(nombre: texto) : vacio {
+    crear test: i64 = td_nuevo()
+    td_agregar(test, "which ")
+    td_agregar(test, nombre)
+    td_agregar(test, " > /dev/null 2>&1")
+    crear codigo: i64 = procesos_codigo_salida(td_como_texto(test))
+    td_liberar(test)
+    
+    si codigo == 0 {
+        imprimir_texto("  ✅ ")
+        imprimir_texto(nombre)
+        imprimir_texto(" está instalado")
+    } sino {
+        imprimir_texto("  ❌ ")
+        imprimir_texto(nombre)
+        imprimir_texto(" NO encontrado")
+    }
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== LIBRERÍA DE PROCESOS ===")
+    imprimir_texto("")
+    
+    // 1. Verificar herramientas del sistema
+    imprimir_texto("--- Verificando herramientas ---")
+    verificar_herramienta("cargo")
+    verificar_herramienta("clang")
+    verificar_herramienta("ls")
+    imprimir_texto("")
+    
+    // 2. Versión de Cargo
+    imprimir_texto("--- Versión de Cargo ---")
+    crear version: texto = procesos_ejecutar("cargo --version")
+    imprimir_texto(version)
+    imprimir_texto("")
+    
+    // 3. Información del sistema
+    imprimir_texto("--- Información del sistema ---")
+    crear uname: texto = procesos_ejecutar("uname -a")
+    imprimir_texto(uname)
+    imprimir_texto("")
+    
+    // 4. Listar archivos .fi
+    imprimir_texto("--- Archivos Fierro en el proyecto ---")
+    crear lista: texto = procesos_ejecutar("ls -1 *.fi 2>/dev/null | head -10")
+    imprimir_texto(lista)
+    imprimir_texto("")
+    
+    // 5. Bootstrapping: Fierro compilando Fierro
+    imprimir_texto("--- Bootstrapping: Fierro compilando Fierro ---")
+    si fs_existe("81_expresiones.fi") == 1 {
+        crear resultado: texto = procesos_ejecutar("cargo run -- run 81_expresiones.fi 2>&1 | head -5")
+        imprimir_texto(resultado)
+    } sino {
+        imprimir_texto("⚠️  No se encuentra 81_expresiones.fi")
+    }
+    imprimir_texto("")
+    
+    // 6. Código de salida
+    imprimir_texto("--- Código de salida ---")
+    crear codigo: i64 = procesos_codigo_salida("echo hola")
+    imprimir_texto("echo hola -> código: ")
+    imprimir_i64(codigo)
+    imprimir_texto("")
+    
+    imprimir_texto("🎉 Librería de procesos verificada.")
+}

@@ -1,0 +1,29 @@
+cat > ejemplos/16_testing.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+
+laburo sumar(a: i64, b: i64) : i64 {
+    devolver a + b
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== INICIANDO SUITE DE TESTS ===")
+    
+    probar "la suma de positivos funciona" {
+        afirmar sumar(2, 2) == 4
+        afirmar sumar(10, 5) == 15
+    }
+    
+    probar "la suma con negativos funciona" {
+        afirmar sumar(-5, 5) == 0
+        afirmar sumar(-2, -3) == -5
+    }
+    
+    // Este test fallará a propósito para ver el reporte de error
+    probar "test que falla a proposito" {
+        afirmar 1 == 2
+    }
+    
+    imprimir_texto("=== FIN DE SUITE DE TESTS ===")
+    devolver 0
+}
+EOF

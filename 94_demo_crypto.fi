@@ -1,0 +1,31 @@
+// 94_demo_crypto.fi - Prueba de criptografía Ed25519
+
+laburo inicio(): vacio {
+    imprimir_texto("🔐 Demo de Criptografía Ed25519")
+    imprimir_texto("================================")
+    
+    // Crear buffers para claves (32 bytes cada una)
+    crear pub: texto = crear_buffer(32)
+    crear priv: texto = crear_buffer(32)
+    
+    // Generar par de claves
+    crypto_generar_claves(pub, priv)
+    imprimir_texto("✅ Par de claves generado")
+    
+    // Firmar un mensaje
+    crear mensaje: texto = "Hola mundo criptográfico"
+    crear firma: texto = crear_buffer(64)
+    crypto_firmar(firma, mensaje, longitud_texto(mensaje), priv)
+    imprimir_texto("✅ Mensaje firmado")
+    
+    // Verificar la firma
+    crear valida: i64 = crypto_verificar(firma, mensaje, longitud_texto(mensaje), pub)
+    si valida == 1 {
+        imprimir_texto("✅ Firma válida")
+    } sino {
+        imprimir_texto("❌ Firma inválida")
+    }
+    
+    // Reporte final de memoria
+    memoria_reporte()
+}

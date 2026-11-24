@@ -1,0 +1,249 @@
+// ============================================
+// SHA-3 (Keccak) - Implementación 100% en Fierro
+// Criptografía Soberana y Auditable
+// ============================================
+
+laburo obtener_rc(ronda: u64) : u64 {
+    segun ronda {
+        0 => { devolver 0x0000000000000001 }
+        1 => { devolver 0x0000000000008082 }
+        2 => { devolver 0x800000000000808A }
+        3 => { devolver 0x8000000080008000 }
+        4 => { devolver 0x000000000000808B }
+        5 => { devolver 0x0000000080000001 }
+        6 => { devolver 0x8000000080008081 }
+        7 => { devolver 0x8000000000008009 }
+        8 => { devolver 0x000000000000008A }
+        9 => { devolver 0x0000000000000088 }
+        10 => { devolver 0x0000000080008009 }
+        11 => { devolver 0x000000008000000A }
+        12 => { devolver 0x000000008000808B }
+        13 => { devolver 0x800000000000008B }
+        14 => { devolver 0x8000000000008089 }
+        15 => { devolver 0x8000000000008003 }
+        16 => { devolver 0x8000000000008002 }
+        17 => { devolver 0x8000000000000080 }
+        18 => { devolver 0x000000000000800A }
+        19 => { devolver 0x800000008000000A }
+        20 => { devolver 0x8000000080008081 }
+        21 => { devolver 0x8000000000008080 }
+        22 => { devolver 0x0000000080000001 }
+        23 => { devolver 0x8000000080008008 }
+        otro => { devolver 0 }
+    }
+}
+
+laburo obtener_rotacion(x: u64, y: u64) : u64 {
+    crear indice: u64 = (x + y * 5) % 25
+    segun indice {
+        0 => { devolver 0 }
+        1 => { devolver 1 }
+        2 => { devolver 62 }
+        3 => { devolver 28 }
+        4 => { devolver 27 }
+        5 => { devolver 36 }
+        6 => { devolver 44 }
+        7 => { devolver 6 }
+        8 => { devolver 55 }
+        9 => { devolver 20 }
+        10 => { devolver 3 }
+        11 => { devolver 10 }
+        12 => { devolver 43 }
+        13 => { devolver 25 }
+        14 => { devolver 39 }
+        15 => { devolver 41 }
+        16 => { devolver 45 }
+        17 => { devolver 15 }
+        18 => { devolver 21 }
+        19 => { devolver 8 }
+        20 => { devolver 18 }
+        21 => { devolver 2 }
+        22 => { devolver 61 }
+        23 => { devolver 56 }
+        24 => { devolver 14 }
+        otro => { devolver 0 }
+    }
+}
+
+laburo paso_theta(estado: [u64, 25]) : vacio {
+    crear C: [u64, 5]
+    crear D: [u64, 5]
+    desde x = 0 hasta 4 {
+        C[x] = estado[x] ^ estado[x + 5] ^ estado[x + 10] ^ estado[x + 15] ^ estado[x + 20]
+    }
+    desde x = 0 hasta 4 {
+        crear x_menos_1: u64 = (x + 4) % 5
+        crear x_mas_1: u64 = (x + 1) % 5
+        D[x] = C[x_menos_1] ^ (C[x_mas_1] <<< 1)
+    }
+    desde x = 0 hasta 4 {
+        desde y = 0 hasta 4 {
+            crear idx: u64 = x + y * 5
+            estado[idx] = estado[idx] ^ D[x]
+        }
+    }
+}
+
+laburo paso_rho(estado: [u64, 25]) : vacio {
+    crear B: [u64, 25]
+    desde x = 0 hasta 4 {
+        desde y = 0 hasta 4 {
+            crear idx: u64 = x + y * 5
+            crear rot: u64 = obtener_rotacion(x, y)
+            B[idx] = estado[idx] <<< rot
+        }
+    }
+    desde i = 0 hasta 24 {
+        estado[i] = B[i]
+    }
+}
+
+laburo paso_pi(estado: [u64, 25]) : vacio {
+    crear B: [u64, 25]
+    desde x = 0 hasta 4 {
+        desde y = 0 hasta 4 {
+            crear idx_origen: u64 = x + y * 5
+            crear x_nuevo: u64 = y
+            crear y_nuevo: u64 = (2 * x + 3 * y) % 5
+            crear idx_destino: u64 = x_nuevo + y_nuevo * 5
+            B[idx_destino] = estado[idx_origen]
+        }
+    }
+    desde i = 0 hasta 24 {
+        estado[i] = B[i]
+    }
+}
+
+laburo paso_chi(estado: [u64, 25]) : vacio {
+    crear B: [u64, 25]
+    desde x = 0 hasta 4 {
+        desde y = 0 hasta 4 {
+            crear idx: u64 = x + y * 5
+            crear x_mas_1: u64 = (x + 1) % 5
+            crear x_mas_2: u64 = (x + 2) % 5
+            crear idx1: u64 = x_mas_1 + y * 5
+            crear idx2: u64 = x_mas_2 + y * 5
+            B[idx] = estado[idx] ^ ((~estado[idx1]) & estado[idx2])
+        }
+    }
+    desde i = 0 hasta 24 {
+        estado[i] = B[i]
+    }
+}
+
+laburo paso_iota(estado: [u64, 25], ronda: u64) : vacio {
+    crear rc: u64 = obtener_rc(ronda)
+    estado[0] = estado[0] ^ rc
+}
+
+laburo keccak_f1600(estado: [u64, 25]) : vacio {
+    desde ronda = 0 hasta 23 {
+        paso_theta(estado)
+        paso_rho(estado)
+        paso_pi(estado)
+        paso_chi(estado)
+        paso_iota(estado, ronda)
+    }
+}
+
+// ============================================
+// Función genérica para procesar bytes (SHA3-256 y SHA3-512)
+// ============================================
+laburo sha3_generico(entrada: [u64, 1000], longitud: u64, salida: [u64, 8], tasa_bytes: u64, tasa_lanes: u64) : vacio {
+    crear estado: [u64, 25]
+    
+    // Inicializar estado a cero
+    desde i = 0 hasta 24 {
+        estado[i] = 0
+    }
+    
+    // ABSORCIÓN
+    crear offset: u64 = 0
+    crear restantes: u64 = longitud
+    
+    mientras restantes >= tasa_bytes {
+        desde i = 0 hasta (tasa_lanes - 1) {
+            crear lane: u64 = 0
+            desde j = 0 hasta 7 {
+                crear byte_idx: u64 = offset + i * 8 + j
+                crear byte_val: u64 = entrada[byte_idx] & 0xFF
+                lane = lane | (byte_val << (j * 8))
+            }
+            estado[i] = estado[i] ^ lane
+        }
+        keccak_f1600(estado)
+        offset = offset + tasa_bytes
+        restantes = restantes - tasa_bytes
+    }
+    
+    // PADDING
+    crear bloque: [u64, 17]
+    desde i = 0 hasta 16 {
+        bloque[i] = 0
+    }
+    
+    // Copiar bytes restantes completos
+    crear lanes_completos: u64 = restantes / 8
+    si lanes_completos > 0 {
+        crear limite_lanes: u64 = lanes_completos - 1
+        desde i = 0 hasta limite_lanes {
+            crear lane: u64 = 0
+            desde j = 0 hasta 7 {
+                crear byte_idx: u64 = offset + i * 8 + j
+                crear byte_val: u64 = entrada[byte_idx] & 0xFF
+                lane = lane | (byte_val << (j * 8))
+            }
+            bloque[i] = lane
+        }
+    }
+    
+    // Bytes finales
+    crear bytes_finales: u64 = restantes % 8
+    si bytes_finales > 0 {
+        crear lane: u64 = 0
+        crear limite_bytes: u64 = bytes_finales - 1
+        desde j = 0 hasta limite_bytes {
+            crear byte_idx: u64 = offset + lanes_completos * 8 + j
+            crear byte_val: u64 = entrada[byte_idx] & 0xFF
+            lane = lane | (byte_val << (j * 8))
+        }
+        bloque[lanes_completos] = lane
+    }
+    
+    // Padding SHA-3: 0x06 después del mensaje
+    crear pos_byte: u64 = restantes
+    crear lane_idx: u64 = pos_byte / 8
+    crear byte_en_lane: u64 = pos_byte % 8
+    bloque[lane_idx] = bloque[lane_idx] | (0x06 << (byte_en_lane * 8))
+    
+    // Bit final en el último byte de la tasa
+    crear ultimo_lane: u64 = (tasa_bytes - 1) / 8
+    crear ultimo_byte: u64 = (tasa_bytes - 1) % 8
+    bloque[ultimo_lane] = bloque[ultimo_lane] | (0x80 << (ultimo_byte * 8))
+    
+    // XOR bloque final
+    desde i = 0 hasta (tasa_lanes - 1) {
+        estado[i] = estado[i] ^ bloque[i]
+    }
+    
+    keccak_f1600(estado)
+    
+    // EXTRACCIÓN
+    desde i = 0 hasta 7 {
+        salida[i] = estado[i]
+    }
+}
+
+// API pública SHA3-256 (tasa = 136 bytes, 17 lanes)
+laburo sha3_256(entrada: [u64, 1000], longitud: u64, salida: [u64, 4]) : vacio {
+    crear salida_temp: [u64, 8]
+    sha3_generico(entrada, longitud, salida_temp, 136, 17)
+    desde i = 0 hasta 3 {
+        salida[i] = salida_temp[i]
+    }
+}
+
+// API pública SHA3-512 (tasa = 72 bytes, 9 lanes)
+laburo sha3_512(entrada: [u64, 1000], longitud: u64, salida: [u64, 8]) : vacio {
+    sha3_generico(entrada, longitud, salida, 72, 9)
+}

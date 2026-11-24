@@ -1,0 +1,54 @@
+// ============================================
+// STDLIB/MAPA.FI
+// API de HashMap (motor en C, lógica en Fierro)
+// ============================================
+
+externo laburo mapa_nuevo() : texto
+externo laburo mapa_liberar(mapa: texto) : vacio
+externo laburo mapa_insertar_i64(mapa: texto, clave: texto, valor: i64) : vacio
+externo laburo mapa_insertar_texto(mapa: texto, clave: texto, valor: texto) : vacio
+externo laburo mapa_obtener_i64(mapa: texto, clave: texto) : i64
+externo laburo mapa_obtener_texto(mapa: texto, clave: texto) : texto
+externo laburo mapa_contiene(mapa: texto, clave: texto) : i64
+externo laburo mapa_eliminar(mapa: texto, clave: texto) : vacio
+externo laburo mapa_tamano(mapa: texto) : i64
+
+// ============================================
+// API DE ALTO NIVEL (100% en Fierro)
+// ============================================
+
+laburo mapa_vacio() : texto {
+    devolver mapa_nuevo()
+}
+
+laburo mapa_agregar_numero(mapa: texto, clave: texto, valor: i64) : vacio {
+    mapa_insertar_i64(mapa, clave, valor)
+}
+
+laburo mapa_agregar_texto(mapa: texto, clave: texto, valor: texto) : vacio {
+    mapa_insertar_texto(mapa, clave, valor)
+}
+
+laburo mapa_obtener_numero(mapa: texto, clave: texto) : i64 {
+    devolver mapa_obtener_i64(mapa, clave)
+}
+
+laburo mapa_obtener_cadena(mapa: texto, clave: texto) : texto {
+    devolver mapa_obtener_texto(mapa, clave)
+}
+
+laburo mapa_tiene(mapa: texto, clave: texto) : i64 {
+    devolver mapa_contiene(mapa, clave)
+}
+
+laburo mapa_quitar(mapa: texto, clave: texto) : vacio {
+    mapa_eliminar(mapa, clave)
+}
+
+laburo mapa_cantidad(mapa: texto) : i64 {
+    devolver mapa_tamano(mapa)
+}
+
+laburo mapa_destruir(mapa: texto) : vacio {
+    mapa_liberar(mapa)
+}

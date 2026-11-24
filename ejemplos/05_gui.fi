@@ -1,0 +1,19 @@
+externo laburo InitWindow(ancho: i32, alto: i32, titulo: texto) : vacio
+externo laburo WindowShouldClose() : i64
+externo laburo BeginDrawing() : vacio
+externo laburo EndDrawing() : vacio
+externo laburo ClearBackground(color: i32) : vacio
+externo laburo CloseWindow() : vacio
+externo laburo DrawText(msg: texto, x: i32, y: i32, tamano: i32, color: i32) : vacio
+
+laburo inicio() : vacio {
+    InitWindow(800, 600, "Fierro GUI - Fase 1 Completada")
+    mientras WindowShouldClose() == 0 {
+        BeginDrawing()
+        ClearBackground(245245245)
+        DrawText("HOLA DESDE FIERRO", 200, 300, 20, 0)
+        EndDrawing()
+    }
+    CloseWindow()
+    devolver 0
+}

@@ -1,0 +1,54 @@
+externo laburo imprimir_i64(num: i64) : vacio
+externo laburo imprimir_texto(msg: texto) : vacio
+
+// Función que MODIFICA el array (antes no funcionaba)
+laburo duplicar_valores(arr: [i64, 5]) : vacio {
+    desde i = 0 hasta 4 {
+        arr[i] = arr[i] * 2
+    }
+}
+
+// Función que suma elementos de un array
+laburo sumar_array(arr: [i64, 5]) : i64 {
+    crear suma: i64 = 0
+    desde i = 0 hasta 4 {
+        suma = suma + arr[i]
+    }
+    devolver suma
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA DE ARRAYS POR REFERENCIA ===")
+    
+    // Crear array local
+    crear mi_array: [i64, 5]
+    mi_array[0] = 1
+    mi_array[1] = 2
+    mi_array[2] = 3
+    mi_array[3] = 4
+    mi_array[4] = 5
+    
+    imprimir_texto("Antes de duplicar:")
+    imprimir_i64(mi_array[0])
+    imprimir_i64(mi_array[1])
+    imprimir_i64(mi_array[2])
+    imprimir_i64(mi_array[3])
+    imprimir_i64(mi_array[4])
+    
+    // Llamar función que MODIFICA el array
+    duplicar_valores(mi_array)
+    
+    imprimir_texto("Despues de duplicar:")
+    imprimir_i64(mi_array[0])
+    imprimir_i64(mi_array[1])
+    imprimir_i64(mi_array[2])
+    imprimir_i64(mi_array[3])
+    imprimir_i64(mi_array[4])
+    
+    // Sumar elementos
+    crear suma: i64 = sumar_array(mi_array)
+    imprimir_texto("Suma total =")
+    imprimir_i64(suma)
+    
+    devolver 0
+}

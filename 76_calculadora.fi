@@ -1,0 +1,373 @@
+// ==========================================
+// 🧮 CALCULADORA CIENTÍFICA 2.0
+// 100% Fierro · Horizonte 1 completado
+// Usa lib/expresiones.fi para evaluar expresiones completas
+// ==========================================
+
+usar "lib/gui_extra.fi"
+usar "lib/cadenas.fi"
+usar "lib/expresiones.fi"
+
+// ------------------------------------------
+// 🛡️ NORMALIZADOR DE TECLADO
+// Raylib reporta el numpad como KEY_KP_* (320-336),
+// no como ASCII. Acá lo traducimos para que ambos
+// teclados (fila de arriba y lateral) funcionen igual.
+// ------------------------------------------
+laburo normalizar_tecla(k: i64) : i64 {
+    si k >= 320 & k <= 329 {
+        devolver k - 272
+    }
+    si k == 330 {
+        devolver 46
+    }
+    si k == 331 {
+        devolver 47
+    }
+    si k == 332 {
+        devolver 42
+    }
+    si k == 333 {
+        devolver 45
+    }
+    si k == 334 {
+        devolver 43
+    }
+    si k == 335 {
+        devolver 257
+    }
+    si k == 336 {
+        devolver 61
+    }
+    devolver k
+}
+
+// ------------------------------------------
+// 🔢 Convertir i64 a texto y agregarlo al buffer.
+// Fierro puro: descompone en dígitos y los invierte.
+// ------------------------------------------
+laburo agregar_numero(td: i64, n: i64) : vacio {
+    si n == 0 {
+        td_agregar_char(td, 48)
+    } sino {
+        crear digitos: i64 = td_nuevo()
+        crear resto: i64 = n
+        mientras resto > 0 {
+            td_agregar_char(digitos, 48 + resto % 10)
+            resto = resto / 10
+        }
+        crear i: i64 = td_longitud(digitos) - 1
+        mientras i >= 0 {
+            td_agregar_char(td, td_obtener_char(digitos, i))
+            i = i - 1
+        }
+        td_liberar(digitos)
+    }
+}
+
+laburo dibujar_boton(x: i64, y: i64, w: i64, h: i64, etiqueta: texto) : vacio {
+    ray_draw_rectangle(x, y, w, h, 200, 200, 200, 255)
+    ray_draw_text(etiqueta, x + 10, y + 17, 16, 0, 0, 0, 255)
+}
+
+laburo es_click_en(x: i64, y: i64, w: i64, h: i64) : i64 {
+    crear mx: i64 = ray_get_mouse_x()
+    crear my: i64 = ray_get_mouse_y()
+    si mx >= x & mx <= x + w & my >= y & my <= y + h {
+        si ray_is_mouse_pressed() == 1 {
+            devolver 1
+        }
+    }
+    devolver 0
+}
+
+laburo inicio() : vacio {
+    crear BTN_W: i64 = 100
+    crear BTN_H: i64 = 50
+    crear START_X: i64 = 50
+    crear START_Y: i64 = 215
+    crear MAX_CHARS: i64 = 32
+
+    ray_init_window(600, 450, "Calculadora Fierro 2.0")
+
+    crear input_td: i64 = td_nuevo()
+    crear resultado: texto = "0"
+    crear td_estado: i64 = td_desde_texto("teclado listo - proba el numpad")
+    crear modo_grados: i64 = 0
+
+    mientras ray_window_should_close() == 0 {
+        ray_begin_drawing()
+        ray_clear_background(240, 240, 240, 255)
+
+        ray_draw_text("Calculadora Cientifica Fierro 2.0", 140, 18, 20, 0, 0, 0, 255)
+
+        // Indicador de modo angular
+        si modo_grados == 1 {
+            ray_draw_text("GRADOS", 500, 20, 14, 100, 100, 100, 255)
+        } sino {
+            ray_draw_text("RADIANES", 500, 20, 14, 100, 100, 100, 255)
+        }
+
+        // Caja de entrada (expresión)
+        ray_draw_rectangle(50, 55, 500, 58, 255, 255, 255, 255)
+        crear texto_actual: texto = td_como_texto(input_td)
+        ray_draw_text(texto_actual, 60, 70, 24, 0, 0, 0, 255)
+
+        // Caja de resultado
+        ray_draw_rectangle(50, 125, 500, 58, 200, 255, 200, 255)
+        ray_draw_text(resultado, 60, 140, 30, 0, 100, 0, 255)
+
+        // Botones fila 1: funciones científicas
+        dibujar_boton(START_X, START_Y, BTN_W, BTN_H, "Seno")
+        dibujar_boton(START_X + 120, START_Y, BTN_W, BTN_H, "Coseno")
+        dibujar_boton(START_X + 240, START_Y, BTN_W, BTN_H, "Raiz")
+        dibujar_boton(START_X + 360, START_Y, BTN_W, BTN_H, "Limpiar")
+
+        // Botones fila 2: más funciones
+        dibujar_boton(START_X, START_Y + 65, BTN_W, BTN_H, "Potencia")
+        dibujar_boton(START_X + 120, START_Y + 65, BTN_W, BTN_H, "Log")
+        dibujar_boton(START_X + 240, START_Y + 65, BTN_W, BTN_H, "Abs")
+        dibujar_boton(START_X + 360, START_Y + 65, BTN_W, BTN_H, "PI")
+
+        // Botones fila 3: operadores y evaluar
+        dibujar_boton(START_X, START_Y + 130, BTN_W, BTN_H, "+")
+        dibujar_boton(START_X + 120, START_Y + 130, BTN_W, BTN_H, "-")
+        dibujar_boton(START_X + 240, START_Y + 130, BTN_W, BTN_H, "*")
+        dibujar_boton(START_X + 360, START_Y + 130, BTN_W, BTN_H, "/")
+
+        // Botones fila 4: paréntesis, modo, igual
+        dibujar_boton(START_X, START_Y + 195, BTN_W, BTN_H, "(")
+        dibujar_boton(START_X + 120, START_Y + 195, BTN_W, BTN_H, ")")
+        dibujar_boton(START_X + 240, START_Y + 195, BTN_W, BTN_H, "Deg/Rad")
+        dibujar_boton(START_X + 360, START_Y + 195, BTN_W, BTN_H, "=")
+
+        // -------------------------------
+        // 🛡️ TECLADO: todo el procesamiento va ADENTRO
+        // del "si key_raw != 0". Así una tecla = un carácter.
+        // -------------------------------
+        crear key_raw: i64 = ray_get_key_pressed()
+        si key_raw != 0 {
+            crear key: i64 = normalizar_tecla(key_raw)
+
+            // Panel de depuración: crudo -> normalizado
+            td_liberar(td_estado)
+            td_estado = td_nuevo()
+            td_agregar(td_estado, "tecla ")
+            agregar_numero(td_estado, key_raw)
+            td_agregar(td_estado, " -> ")
+            agregar_numero(td_estado, key)
+
+            // Dígitos 0-9 (con límite para no desbordar la caja)
+            si key >= 48 & key <= 57 {
+                si td_longitud(input_td) < MAX_CHARS {
+                    td_agregar_char(input_td, key)
+                }
+            }
+            // Punto decimal
+            si key == 46 {
+                si td_longitud(input_td) < MAX_CHARS {
+                    td_agregar_char(input_td, key)
+                }
+            }
+            // Signo menos
+            si key == 45 {
+                si td_longitud(input_td) < MAX_CHARS {
+                    td_agregar_char(input_td, key)
+                }
+            }
+            // Operadores: +, -, *, /
+            si key == 43 | key == 42 | key == 47 {
+                si td_longitud(input_td) < MAX_CHARS {
+                    td_agregar_char(input_td, key)
+                }
+            }
+            // Paréntesis
+            si key == 40 | key == 41 {
+                si td_longitud(input_td) < MAX_CHARS {
+                    td_agregar_char(input_td, key)
+                }
+            }
+            // Backspace (259) o Suprimir (261)
+            si key == 259 | key == 261 {
+                crear len: i64 = td_longitud(input_td)
+                si len > 0 {
+                    crear nuevo_td: i64 = td_nuevo()
+                    crear i: i64 = 0
+                    mientras i < len - 1 {
+                        td_agregar_char(nuevo_td, td_obtener_char(input_td, i))
+                        i = i + 1
+                    }
+                    td_liberar(input_td)
+                    input_td = nuevo_td
+                }
+            }
+            // Enter (257) = evaluar
+            si key == 257 {
+                crear expr: texto = td_como_texto(input_td)
+                si expresiones_valida(expr) == 1 {
+                    crear val: f64 = expresiones_evaluar(expr)
+                    resultado = f64_a_texto(val)
+                } sino {
+                    resultado = expresiones_error()
+                }
+            }
+        }
+
+        // -------------------------------
+        // BOTONES (mouse)
+        // -------------------------------
+        
+        // Botón Seno
+        si es_click_en(START_X, START_Y, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                si modo_grados == 1 {
+                    val = val * 3.14159265359 / 180.0
+                }
+                crear res: f64 = seno(val)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón Coseno
+        si es_click_en(START_X + 120, START_Y, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                si modo_grados == 1 {
+                    val = val * 3.14159265359 / 180.0
+                }
+                crear res: f64 = coseno(val)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón Raíz
+        si es_click_en(START_X + 240, START_Y, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                crear res: f64 = raiz_cuadrada(val)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón Limpiar
+        si es_click_en(START_X + 360, START_Y, BTN_W, BTN_H) == 1 {
+            td_liberar(input_td)
+            input_td = td_nuevo()
+            resultado = "0"
+        }
+        
+        // Botón Potencia (^2)
+        si es_click_en(START_X, START_Y + 65, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                crear res: f64 = potencia(val, 2.0)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón Log
+        si es_click_en(START_X + 120, START_Y + 65, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                crear res: f64 = logaritmo(val)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón Abs
+        si es_click_en(START_X + 240, START_Y + 65, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                crear res: f64 = valor_absoluto(val)
+                resultado = f64_a_texto(res)
+            }
+        }
+        
+        // Botón PI
+        si es_click_en(START_X + 360, START_Y + 65, BTN_W, BTN_H) == 1 {
+            td_liberar(input_td)
+            input_td = td_desde_texto("3.14159265359")
+            resultado = "PI"
+        }
+        
+        // Botón +
+        si es_click_en(START_X, START_Y + 130, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 43)
+            }
+        }
+        
+        // Botón -
+        si es_click_en(START_X + 120, START_Y + 130, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 45)
+            }
+        }
+        
+        // Botón *
+        si es_click_en(START_X + 240, START_Y + 130, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 42)
+            }
+        }
+        
+        // Botón /
+        si es_click_en(START_X + 360, START_Y + 130, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 47)
+            }
+        }
+        
+        // Botón (
+        si es_click_en(START_X, START_Y + 195, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 40)
+            }
+        }
+        
+        // Botón )
+        si es_click_en(START_X + 120, START_Y + 195, BTN_W, BTN_H) == 1 {
+            si td_longitud(input_td) < MAX_CHARS {
+                td_agregar_char(input_td, 41)
+            }
+        }
+        
+        // Botón Deg/Rad
+        si es_click_en(START_X + 240, START_Y + 195, BTN_W, BTN_H) == 1 {
+            si modo_grados == 0 {
+                modo_grados = 1
+                expresiones_modo_grados(1)
+            } sino {
+                modo_grados = 0
+                expresiones_modo_grados(0)
+            }
+        }
+        
+        // Botón = (evaluar)
+        si es_click_en(START_X + 360, START_Y + 195, BTN_W, BTN_H) == 1 {
+            crear expr: texto = td_como_texto(input_td)
+            si expresiones_valida(expr) == 1 {
+                crear val: f64 = expresiones_evaluar(expr)
+                resultado = f64_a_texto(val)
+            } sino {
+                resultado = expresiones_error()
+            }
+        }
+
+        // Línea de estado del teclado
+        ray_draw_text(td_como_texto(td_estado), 52, 410, 14, 90, 90, 90, 255)
+
+        ray_end_drawing()
+    }
+
+    ray_close_window()
+    td_liberar(input_td)
+    td_liberar(td_estado)
+}

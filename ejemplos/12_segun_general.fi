@@ -1,0 +1,31 @@
+cat > ejemplos/12_segun_general.fi << 'EOF'
+externo laburo imprimir_texto(msg: texto) : vacio
+externo laburo imprimir_i64(num: i64) : vacio
+
+laburo procesar_estado(codigo: i64) : vacio {
+    segun codigo {
+        0 => {
+            imprimir_texto("Estado: Sistema OK")
+        }
+        1 => {
+            imprimir_texto("Estado: Advertencia leve")
+        }
+        2 => {
+            imprimir_texto("Estado: Error critico")
+        }
+        otro => {
+            imprimir_texto("Estado: Desconocido")
+        }
+    }
+}
+
+laburo inicio() : vacio {
+    imprimir_texto("=== PRUEBA SEGUN GENERALIZADO ===")
+    
+    procesar_estado(0)
+    procesar_estado(2)
+    procesar_estado(99)
+    
+    devolver 0
+}
+EOF
