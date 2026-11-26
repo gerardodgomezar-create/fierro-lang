@@ -1,0 +1,44 @@
+usar "mapa_i64"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de mapa_i64 nativo ===")
+    
+    crear m: i64 = mapa_i64_nuevo()
+    
+    // Insertar 10 pares
+    crear i: i64 = 0
+    mientras i < 10 {
+        mapa_i64_insertar(m, i, i * 100)
+        i = i + 1
+    }
+    
+    imprimir_texto("Tamaño:")
+    imprimir_i64(mapa_i64_tamano(m))
+    
+    // Obtener valores
+    imprimir_texto("mapa[5]:")
+    imprimir_i64(mapa_i64_obtener(m, 5))
+    
+    imprimir_texto("mapa[99] (no existe):")
+    imprimir_i64(mapa_i64_obtener(m, 99))
+    
+    // Verificar existencia
+    imprimir_texto("¿Contiene 7?")
+    imprimir_i64(mapa_i64_contiene(m, 7))
+    
+    imprimir_texto("¿Contiene 99?")
+    imprimir_i64(mapa_i64_contiene(m, 99))
+    
+    // Eliminar
+    mapa_i64_eliminar(m, 5)
+    imprimir_texto("Tamaño después de eliminar:")
+    imprimir_i64(mapa_i64_tamano(m))
+    
+    imprimir_texto("mapa[5] después de eliminar:")
+    imprimir_i64(mapa_i64_obtener(m, 5))
+    
+    mapa_i64_liberar(m)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

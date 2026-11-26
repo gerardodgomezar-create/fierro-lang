@@ -1,0 +1,213 @@
+// src/std/mapa_i64.fi
+// ============================================
+// 🗺️ MAPA I64 - HASHMAP CON CLAVES NUMÉRICAS
+// ============================================
+// Hash multiplicativo simple (sin operadores bitwise)
+// ============================================
+
+// Hash function: multiplicativo (golden ratio)
+laburo mapa_i64_hash(clave: i64, capacidad: i64): i64 {
+    crear resultado: i64 = (clave * 2654435761) % capacidad
+    si resultado < 0 {
+        resultado = resultado + capacidad
+    }
+    devolver resultado
+}
+
+// Crear un nuevo mapa i64
+laburo mapa_i64_nuevo(): i64 {
+    crear capacidad_inicial: i64 = 1024
+    crear mapa: i64 = lista_nueva_i64()
+
+    // Slot 0: capacidad
+    lista_agregar_i64(mapa, capacidad_inicial)
+    // Slot 1: tamaño
+    lista_agregar_i64(mapa, 0)
+    // Slot 2: ocupados
+    lista_agregar_i64(mapa, 0)
+
+    // Inicializar slots vacíos
+    crear i: i64 = 0
+    mientras i < capacidad_inicial {
+        lista_agregar_i64(mapa, -999999999999)
+        lista_agregar_i64(mapa, 0)
+        i = i + 1
+    }
+
+    devolver mapa
+}
+
+// Insertar o actualizar un par clave-valor
+laburo mapa_i64_insertar(mapa: i64, clave: i64, valor: i64): vacio {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear tamano: i64 = lista_obtener_i64(mapa, 1)
+    crear ocupados: i64 = lista_obtener_i64(mapa, 2)
+
+    crear hash: i64 = mapa_i64_hash(clave, capacidad)
+    crear indice: i64 = hash
+    crear primer_tombstone: i64 = -1
+
+    crear siguiendo: i64 = 1
+    mientras siguiendo == 1 {
+        crear slot_idx: i64 = 3 + indice * 2
+        crear slot_clave: i64 = lista_obtener_i64(mapa, slot_idx)
+
+        si slot_clave == clave {
+            lista_asignar_i64(mapa, slot_idx + 1, valor)
+            siguiendo = 0
+        } sino {
+            // 🆕 Anidado para cumplir con la sintaxis del parser de Fierro
+            si slot_clave == -999999999999 {
+                crear destino: i64 = indice
+                si primer_tombstone != -1 {
+                    destino = primer_tombstone
+                }
+                crear destino_idx: i64 = 3 + destino * 2
+                lista_asignar_i64(mapa, destino_idx, clave)
+                lista_asignar_i64(mapa, destino_idx + 1, valor)
+                lista_asignar_i64(mapa, 1, tamano + 1)
+                si primer_tombstone == -1 {
+                    lista_asignar_i64(mapa, 2, ocupados + 1)
+                }
+                siguiendo = 0
+            } sino {
+                si slot_clave == -999999999998 {
+                    si primer_tombstone == -1 {
+                        primer_tombstone = indice
+                    }
+                    indice = indice + 1
+                    si indice >= capacidad {
+                        indice = 0
+                    }
+                } sino {
+                    indice = indice + 1
+                    si indice >= capacidad {
+                        indice = 0
+                    }
+                }
+            }
+        }
+    }
+
+    devolver nada
+}
+
+// Obtener valor por clave
+laburo mapa_i64_obtener(mapa: i64, clave: i64): i64 {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear tamano: i64 = lista_obtener_i64(mapa, 1)
+
+    si tamano == 0 {
+        devolver 0
+    }
+
+    crear hash: i64 = mapa_i64_hash(clave, capacidad)
+    crear indice: i64 = hash
+
+    crear siguiendo: i64 = 1
+    mientras siguiendo == 1 {
+        crear slot_idx: i64 = 3 + indice * 2
+        crear slot_clave: i64 = lista_obtener_i64(mapa, slot_idx)
+
+        si slot_clave == clave {
+            crear slot_valor: i64 = lista_obtener_i64(mapa, slot_idx + 1)
+            devolver slot_valor
+        }
+        
+        si slot_clave == -999999999999 {
+            devolver 0
+        }
+
+        indice = indice + 1
+        si indice >= capacidad {
+            indice = 0
+        }
+    }
+
+    devolver 0
+}
+
+// Verificar si una clave existe
+laburo mapa_i64_contiene(mapa: i64, clave: i64): i64 {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear tamano: i64 = lista_obtener_i64(mapa, 1)
+    
+    si tamano == 0 {
+        devolver 0
+    }
+    
+    crear hash: i64 = mapa_i64_hash(clave, capacidad)
+    crear indice: i64 = hash
+    
+    crear siguiendo: i64 = 1
+    mientras siguiendo == 1 {
+        crear slot_idx: i64 = 3 + indice * 2
+        crear slot_clave: i64 = lista_obtener_i64(mapa, slot_idx)
+        
+        si slot_clave == clave {
+            devolver 1
+        }
+        
+        si slot_clave == -999999999999 {
+            devolver 0
+        }
+        
+        indice = indice + 1
+        si indice >= capacidad {
+            indice = 0
+        }
+    }
+    
+    devolver 0
+}
+
+// Eliminar una clave
+laburo mapa_i64_eliminar(mapa: i64, clave: i64): vacio {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear tamano: i64 = lista_obtener_i64(mapa, 1)
+    
+    si tamano == 0 {
+        devolver nada
+    }
+    
+    crear hash: i64 = mapa_i64_hash(clave, capacidad)
+    crear indice: i64 = hash
+    
+    crear siguiendo: i64 = 1
+    mientras siguiendo == 1 {
+        crear slot_idx: i64 = 3 + indice * 2
+        crear slot_clave: i64 = lista_obtener_i64(mapa, slot_idx)
+        
+        si slot_clave == clave {
+            // Marcar como tombstone
+            lista_asignar_i64(mapa, slot_idx, -999999999998)
+            lista_asignar_i64(mapa, slot_idx + 1, 0)
+            
+            // Disminuir tamaño
+            lista_asignar_i64(mapa, 1, tamano - 1)
+            siguiendo = 0
+        } sino {
+            si slot_clave == -999999999999 {
+                siguiendo = 0  // No existe
+            } sino {
+                indice = indice + 1
+                si indice >= capacidad {
+                    indice = 0
+                }
+            }
+        }
+    }
+    
+    devolver nada
+}
+
+// Obtener tamaño del mapa
+laburo mapa_i64_tamano(mapa: i64): i64 {
+    devolver lista_obtener_i64(mapa, 1)
+}
+
+// Liberar el mapa
+laburo mapa_i64_liberar(mapa: i64): vacio {
+    lista_liberar(mapa)
+    devolver nada
+}

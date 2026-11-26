@@ -1,7 +1,6 @@
 // ==========================================
 // LISTAS DINAMICAS
 // ==========================================
-
 typedef struct {
     uint64_t centinela;
     long long* datos;
@@ -44,12 +43,21 @@ long long lista_obtener_i64(Lista_i64* l, long long idx) {
     return l->datos[idx];
 }
 
+// 🆕 Asignar valor a un índice específico
+void lista_asignar_i64(Lista_i64* l, long long idx, long long val) {
+    FIERRO_CHECK(l, "Lista_i64");
+    if (idx < 0 || idx >= l->longitud) {
+        fprintf(stderr, "❌ PANIC: Índice %lld fuera de rango\n", idx);
+        exit(1);
+    }
+    l->datos[idx] = val;
+}
+
 long long lista_longitud_i64(Lista_i64* l) {
     FIERRO_CHECK(l, "Lista_i64");
     return l->longitud;
 }
 
-// 🆕 --- Liberar la lista (Horizonte 3 - Fedit) ---
 void lista_liberar(Lista_i64* l) {
     if (!l) return;
     if (l->centinela == FIERRO_TAG_LIBERADO) {

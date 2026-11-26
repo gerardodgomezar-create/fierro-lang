@@ -1,27 +1,10 @@
+#![allow(unused_doc_comments)]
 // ============================================
 // 📋 REGISTRO CENTRAL DE BUILT-INS DEL RUNTIME C
 // ============================================
-// Este archivo es la FUENTE ÚNICA DE VERDAD para todos los builtins.
-// Tanto type_checker.rs como codegen.rs importan estos registros.
-// Cuando agregues una función nueva al runtime C, SOLO la agregás acá
-// con una línea del macro builtin!().
-//
-// Tipos disponibles:
-//    "void"   → sin retorno
-//    "i32"    → entero de 32 bits
-//    "i64"    → entero de 64 bits
-//    "float"  → flotante de 32 bits
-//    "double" → flotante de 64 bits
-//    "i8*"    → texto (puntero a char en C)
-//    "handle" → handle opaco: el usuario lo ve como i64,
-//              LLVM lo ve como i8* (puntero). El codegen
-//              inserta inttoptr/ptrtoint automáticamente.
-// ============================================
-
 use std::collections::HashMap;
 use crate::ast::TipoDato;
 
-/// Registra todos los builtins del runtime C en los mapas de retorno y parámetros.
 pub fn registrar_builtins(
     retornos: &mut HashMap<String, String>,
     parametros: &mut HashMap<String, Vec<String>>,
@@ -57,7 +40,7 @@ pub fn registrar_builtins(
     builtin!("f64_a_texto_prec", "i8*", ["double", "i64"]);
     builtin!("texto_temporal", "i8*", ["i8*"]);
 
-    // --- Texto Dinámico (handles opacos) ---
+    // --- Texto Dinámico ---
     builtin!("td_nuevo", "handle");
     builtin!("td_desde_texto", "handle", ["i8*"]);
     builtin!("td_liberar", "void", ["handle"]);
@@ -72,14 +55,16 @@ pub fn registrar_builtins(
     builtin!("td_substring", "handle", ["handle", "i64", "i64"]);
     builtin!("longitud_texto", "i64", ["i8*"]);
 
-    // --- Listas (handles opacos) ---
+    // --- Listas ---
     builtin!("lista_nueva_i64", "handle");
     builtin!("lista_agregar_i64", "void", ["handle", "i64"]);
     builtin!("lista_obtener_i64", "i64", ["handle", "i64"]);
+    // 🆕 Asignar valor a índice específico (para HashMap nativo en Fierro)
+    builtin!("lista_asignar_i64", "void", ["handle", "i64", "i64"]);
     builtin!("lista_longitud_i64", "i64", ["handle"]);
     builtin!("lista_liberar", "void", ["handle"]);
 
-    // --- HashMap (handles opacos) ---
+    // --- HashMap ---
     builtin!("mapa_nuevo", "handle");
     builtin!("mapa_liberar", "void", ["handle"]);
     builtin!("mapa_insertar_i64", "void", ["handle", "i8*", "i64"]);
@@ -104,7 +89,7 @@ pub fn registrar_builtins(
     builtin!("tiempo_unix", "i64");
     builtin!("fecha_parte", "i64", ["i64", "i64"]);
 
-    // --- Raylib (GUI) ---
+    // --- Raylib ---
     builtin!("ray_init_window", "void", ["i64", "i64", "i8*"]);
     builtin!("ray_window_should_close", "i64");
     builtin!("ray_begin_drawing", "void");
@@ -118,24 +103,17 @@ pub fn registrar_builtins(
     builtin!("ray_is_mouse_pressed", "i64");
     builtin!("ray_get_key_pressed", "i64");
     builtin!("ray_get_key_pressed_raw", "i64");
-
-    // 🆕 --- Fase 3: Clicks, scroll y teclas mantenidas ---
     builtin!("ray_get_mouse_wheel", "i64");
     builtin!("ray_is_key_down", "i64", ["i64"]);
     builtin!("ray_is_mouse_button_pressed", "i64", ["i64"]);
     builtin!("ray_is_mouse_button_down", "i64", ["i64"]);
-
-    // 🆕 --- Fase 4: Obtener carácter presionado (para escribir) ---
     builtin!("ray_get_char_pressed", "i64");
-
-    // 🆕 --- Fuentes TTF (Fedit con Ubuntu Mono) ---
-    // Devuelven un ÍNDICE (i64), no un puntero: por eso van como "i64".
     builtin!("cargar_fuente_ttf", "i64", ["i8*", "i64"]);
     builtin!("dibujar_texto_fuente", "void", ["i64", "i8*", "i64", "i64", "i64", "i64", "i64", "i64", "i64"]);
     builtin!("medir_texto_fuente", "i64", ["i64", "i8*", "i64"]);
     builtin!("liberar_fuente", "void", ["i64"]);
 
-    // 🌐 --- Networking (cliente) ---
+    // --- Networking ---
     builtin!("crear_socket_tcp", "i64");
     builtin!("conectar_socket", "i64", ["i64", "i8*", "i64"]);
     builtin!("enviar_datos", "i64", ["i64", "i8*"]);
@@ -144,12 +122,10 @@ pub fn registrar_builtins(
     builtin!("crear_buffer", "i8*", ["i64"]);
     builtin!("liberar_buffer", "void", ["i8*"]);
     builtin!("obtener_texto_buffer", "i8*", ["i8*"]);
-
-    // 🆕 --- Servidor P2P (Horizonte 3 Paso 3) ---
     builtin!("escuchar_socket", "i64", ["i64"]);
     builtin!("aceptar_conexion", "i64", ["i64"]);
 
-    // --- JSON (handles opacos) ---
+    // --- JSON ---
     builtin!("json_parse", "handle", ["i8*"]);
     builtin!("json_tipo", "i64", ["handle"]);
     builtin!("json_a_numero", "double", ["handle"]);
@@ -176,7 +152,7 @@ pub fn registrar_builtins(
     builtin!("expresiones_es_grados", "i64");
     builtin!("expresiones_cantidad_tokens", "i64", ["i8*"]);
 
-    // --- Sistema de archivos (FsLista es handle opaco) ---
+    // --- Sistema de archivos ---
     builtin!("fs_ruta_actual", "i8*");
     builtin!("fs_existe", "i64", ["i8*"]);
     builtin!("fs_es_carpeta", "i64", ["i8*"]);
@@ -190,7 +166,7 @@ pub fn registrar_builtins(
     builtin!("procesos_ejecutar", "i8*", ["i8*"]);
     builtin!("procesos_codigo_salida", "i64", ["i8*"]);
 
-    // --- Centinela Fierro (memoria) ---
+    // --- Centinela ---
     builtin!("memoria_vivos_textos", "i64");
     builtin!("memoria_vivos_mapas", "i64");
     builtin!("memoria_vivos_listas", "i64");
@@ -198,14 +174,12 @@ pub fn registrar_builtins(
     builtin!("memoria_bytes_usados", "i64");
     builtin!("memoria_reporte", "void");
 
-    // 🔐 --- Criptografía Ed25519 (Horizonte 3) ---
+    // --- Criptografía ---
     builtin!("crypto_generar_claves", "void", ["i8*", "i8*"]);
     builtin!("crypto_firmar", "void", ["i8*", "i8*", "i64", "i8*"]);
     builtin!("crypto_verificar", "i64", ["i8*", "i8*", "i64", "i8*"]);
 }
 
-/// Convierte un tipo del registro a TipoDato del AST (lo que ve el usuario).
-/// "handle" se mapea a I64: para el programador es un entero opaco.
 pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {
     match tipo {
         "void" => TipoDato::Vacio,
@@ -219,8 +193,6 @@ pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {
     }
 }
 
-/// Convierte un tipo del registro al tipo real de LLVM.
-/// "handle" se transforma en "i8*" porque en C son punteros.
 pub fn tipo_llvm_real(tipo: &str) -> String {
     if tipo == "handle" {
         "i8*".to_string()

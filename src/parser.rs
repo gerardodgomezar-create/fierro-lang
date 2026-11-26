@@ -1,15 +1,13 @@
 // ==========================================
 // 🌳 PARSER - ANÁLISIS SINTÁCTICO
 // ==========================================
-// Transforma la secuencia de tokens en un árbol de sintaxis abstracta (AST).
-// Totalmente alineado con los tokens del lexer.rs y en español latino nativo.
 use crate::lexer::{Token, TokenConPos};
 use crate::ast::*;
 
 pub struct Parser {
     tokens: Vec<TokenConPos>,
     posicion: usize,
-    eof_token: Token, // 🛡️ Token centinela persistente para evitar referencias temporales
+    eof_token: Token,
 }
 
 impl Parser {
@@ -22,10 +20,7 @@ impl Parser {
     }
 
     fn token_actual(&self) -> &Token {
-        self.tokens
-            .get(self.posicion)
-            .map(|t| &t.token)
-            .unwrap_or(&self.eof_token)
+        self.tokens.get(self.posicion).map(|t| &t.token).unwrap_or(&self.eof_token)
     }
 
     fn es_eof(&self) -> bool {
@@ -43,11 +38,7 @@ impl Parser {
             self.avanzar();
             Ok(())
         } else {
-            Err(format!(
-                "Se esperaba {:?}, se encontró {:?}",
-                esperado,
-                self.token_actual()
-            ))
+            Err(format!("Se esperaba {:?}, se encontró {:?}", esperado, self.token_actual()))
         }
     }
 
@@ -60,7 +51,6 @@ impl Parser {
         }
     }
 
-    // 🛡️ Devuelve el AST directamente (maneja errores internamente)
     pub fn parsear(&mut self) -> ProgramaAST {
         match self.parsear_interno() {
             Ok(programa) => programa,
@@ -85,10 +75,7 @@ impl Parser {
             Token::Laburo => self.parsear_funcion(),
             Token::Externo => self.parsear_funcion_externa(),
             Token::Estructura => self.parsear_estructura(),
-            _ => Err(format!(
-                "Declaración inválida: {:?}",
-                self.token_actual()
-            )),
+            _ => Err(format!("Declaración inválida: {:?}", self.token_actual())),
         }
     }
 
@@ -96,64 +83,44 @@ impl Parser {
         self.comer(Token::Externo)?;
         self.comer(Token::Laburo)?;
         let nombre = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de función".to_string()),
         };
         self.comer(Token::ParentesisAbre)?;
         let mut parametros = Vec::new();
         while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
             let param_nombre = match self.token_actual().clone() {
-                Token::Identificador(n) => {
-                    self.avanzar();
-                    n
-                }
+                Token::Identificador(n) => { self.avanzar(); n }
                 _ => return Err("Se esperaba nombre de parámetro".to_string()),
             };
             self.comer(Token::DosPuntos)?;
             let param_tipo = self.parsear_tipo()?;
             parametros.push((param_nombre, param_tipo));
-            if *self.token_actual() == Token::Coma {
-                self.avanzar();
-            }
+            if *self.token_actual() == Token::Coma { self.avanzar(); }
         }
         self.comer(Token::ParentesisCierra)?;
         self.comer(Token::DosPuntos)?;
         let tipo_retorno = self.parsear_tipo()?;
-        Ok(StmtAST::FuncionExterna {
-            nombre,
-            parametros,
-            tipo_retorno,
-        })
+        Ok(StmtAST::FuncionExterna { nombre, parametros, tipo_retorno })
     }
 
     fn parsear_funcion(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Laburo)?;
         let nombre = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de función".to_string()),
         };
         self.comer(Token::ParentesisAbre)?;
         let mut parametros = Vec::new();
         while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
             let param_nombre = match self.token_actual().clone() {
-                Token::Identificador(n) => {
-                    self.avanzar();
-                    n
-                }
+                Token::Identificador(n) => { self.avanzar(); n }
                 _ => return Err("Se esperaba nombre de parámetro".to_string()),
             };
             self.comer(Token::DosPuntos)?;
             let param_tipo = self.parsear_tipo()?;
             parametros.push((param_nombre, param_tipo));
-            if *self.token_actual() == Token::Coma {
-                self.avanzar();
-            }
+            if *self.token_actual() == Token::Coma { self.avanzar(); }
         }
         self.comer(Token::ParentesisCierra)?;
         self.comer(Token::DosPuntos)?;
@@ -161,39 +128,26 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
-        Ok(StmtAST::Funcion {
-            nombre,
-            parametros,
-            tipo_retorno,
-            cuerpo,
-        })
+        Ok(StmtAST::Funcion { nombre, parametros, tipo_retorno, cuerpo })
     }
 
     fn parsear_estructura(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Estructura)?;
         let nombre = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de estructura".to_string()),
         };
         self.comer(Token::LlaveAbre)?;
         let mut campos = Vec::new();
         while *self.token_actual() != Token::LlaveCierra && !self.es_eof() {
             let campo_nombre = match self.token_actual().clone() {
-                Token::Identificador(n) => {
-                    self.avanzar();
-                    n
-                }
+                Token::Identificador(n) => { self.avanzar(); n }
                 _ => return Err("Se esperaba nombre de campo".to_string()),
             };
             self.comer(Token::DosPuntos)?;
             let campo_tipo = self.parsear_tipo()?;
             campos.push((campo_nombre, campo_tipo));
-            if *self.token_actual() == Token::Coma {
-                self.avanzar();
-            }
+            if *self.token_actual() == Token::Coma { self.avanzar(); }
         }
         self.comer(Token::LlaveCierra)?;
         Ok(StmtAST::Estructura { nombre, campos })
@@ -201,34 +155,13 @@ impl Parser {
 
     fn parsear_tipo(&mut self) -> Result<TipoDato, String> {
         match self.token_actual().clone() {
-            Token::TipoI32 => {
-                self.avanzar();
-                Ok(TipoDato::I32)
-            }
-            Token::TipoI64 => {
-                self.avanzar();
-                Ok(TipoDato::I64)
-            }
-            Token::TipoU64 => {
-                self.avanzar();
-                Ok(TipoDato::U64)
-            }
-            Token::TipoF32 => {
-                self.avanzar();
-                Ok(TipoDato::F32)
-            }
-            Token::TipoF64 => {
-                self.avanzar();
-                Ok(TipoDato::F64)
-            }
-            Token::TipoTexto => {
-                self.avanzar();
-                Ok(TipoDato::Texto)
-            }
-            Token::TipoVacio => {
-                self.avanzar();
-                Ok(TipoDato::Vacio)
-            }
+            Token::TipoI32 => { self.avanzar(); Ok(TipoDato::I32) }
+            Token::TipoI64 => { self.avanzar(); Ok(TipoDato::I64) }
+            Token::TipoU64 => { self.avanzar(); Ok(TipoDato::U64) }
+            Token::TipoF32 => { self.avanzar(); Ok(TipoDato::F32) }
+            Token::TipoF64 => { self.avanzar(); Ok(TipoDato::F64) }
+            Token::TipoTexto => { self.avanzar(); Ok(TipoDato::Texto) }
+            Token::TipoVacio => { self.avanzar(); Ok(TipoDato::Vacio) }
             Token::Quizas => {
                 self.avanzar();
                 self.comer(Token::MenorQue)?;
@@ -251,7 +184,6 @@ impl Parser {
         }
     }
 
-    // 🛡️ CORRECCIÓN CRÍTICA: parsear_bloque se detiene en '}', 'sino', 'atrapar', 'otro' o EOF
     fn parsear_bloque(&mut self) -> Result<Vec<StmtAST>, String> {
         let mut sentencias = Vec::new();
         while *self.token_actual() != Token::LlaveCierra
@@ -278,12 +210,11 @@ impl Parser {
             Token::Lanzar => self.parsear_lanzar(),
             Token::Probar => self.parsear_probar(),
             Token::Afirmar => self.parsear_afirmar(),
+            Token::Romper => { self.avanzar(); Ok(StmtAST::Romper) }
+            Token::Continuar => { self.avanzar(); Ok(StmtAST::Continuar) }
             Token::Identificador(_) => {
                 let nombre = match self.token_actual().clone() {
-                    Token::Identificador(n) => {
-                        self.avanzar();
-                        n
-                    }
+                    Token::Identificador(n) => { self.avanzar(); n }
                     _ => unreachable!(),
                 };
                 match self.token_actual().clone() {
@@ -298,48 +229,30 @@ impl Parser {
                         self.comer(Token::CorcheteCierra)?;
                         self.comer(Token::Asignar)?;
                         let valor = self.parsear_expresion()?;
-                        Ok(StmtAST::AsignacionIndice {
-                            nombre,
-                            indice,
-                            valor,
-                        })
+                        Ok(StmtAST::AsignacionIndice { nombre, indice, valor })
                     }
                     Token::Punto => {
                         self.avanzar();
                         let miembro = match self.token_actual().clone() {
-                            Token::Identificador(m) => {
-                                self.avanzar();
-                                m
-                            }
+                            Token::Identificador(m) => { self.avanzar(); m }
                             _ => return Err("Se esperaba nombre de miembro".to_string()),
                         };
                         self.comer(Token::Asignar)?;
                         let valor = self.parsear_expresion()?;
-                        Ok(StmtAST::AsignacionMiembro {
-                            objeto: Box::new(ExprAST::Identificador(nombre)),
-                            miembro,
-                            valor,
-                        })
+                        Ok(StmtAST::AsignacionMiembro { objeto: Box::new(ExprAST::Identificador(nombre)), miembro, valor })
                     }
                     _ => {
                         let mut expr = ExprAST::Identificador(nombre);
                         if *self.token_actual() == Token::ParentesisAbre {
                             self.avanzar();
                             let mut args = Vec::new();
-                            while *self.token_actual() != Token::ParentesisCierra
-                                && !self.es_eof()
-                            {
+                            while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
                                 args.push(self.parsear_expresion()?);
-                                if *self.token_actual() == Token::Coma {
-                                    self.avanzar();
-                                }
+                                if *self.token_actual() == Token::Coma { self.avanzar(); }
                             }
                             self.comer(Token::ParentesisCierra)?;
                             expr = ExprAST::LlamadaFuncion {
-                                nombre: match expr {
-                                    ExprAST::Identificador(n) => n,
-                                    _ => unreachable!(),
-                                },
+                                nombre: match expr { ExprAST::Identificador(n) => n, _ => unreachable!() },
                                 argumentos: args,
                             };
                         }
@@ -347,20 +260,14 @@ impl Parser {
                     }
                 }
             }
-            _ => Err(format!(
-                "Sentencia inválida: {:?}",
-                self.token_actual()
-            )),
+            _ => Err(format!("Sentencia inválida: {:?}", self.token_actual())),
         }
     }
 
     fn parsear_declaracion_variable(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Crear)?;
         let nombre = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
         self.comer(Token::DosPuntos)?;
@@ -370,33 +277,22 @@ impl Parser {
         } else {
             None
         };
-        Ok(StmtAST::Declaracion {
-            nombre,
-            tipo,
-            valor,
-        })
+        Ok(StmtAST::Declaracion { nombre, tipo, valor })
     }
 
     fn parsear_devolver(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Devolver)?;
-        // Si después de 'devolver' viene un cierre de bloque, es devolver nada
-        if *self.token_actual() == Token::LlaveCierra
-            || *self.token_actual() == Token::Sino
-            || *self.token_actual() == Token::Otro
-            || self.es_eof()
-        {
+        if *self.token_actual() == Token::LlaveCierra || *self.token_actual() == Token::Sino || *self.token_actual() == Token::Otro || self.es_eof() {
             return Ok(StmtAST::Devolver(ExprAST::Nada));
         }
         let expr = self.parsear_expresion()?;
         Ok(StmtAST::Devolver(expr))
     }
 
-    // 🛡️ CORRECCIÓN CRÍTICA: parsear_si con bloques correctamente cerrados
     fn parsear_si(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Si)?;
         let condicion = self.parsear_expresion()?;
         self.comer(Token::LlaveAbre)?;
-        // El bloque se detiene en '}' o 'sino'
         let entonces = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
         let sino = if self.coincide(Token::Sino) {
@@ -407,11 +303,7 @@ impl Parser {
         } else {
             None
         };
-        Ok(StmtAST::Si {
-            condicion,
-            entonces,
-            sino,
-        })
+        Ok(StmtAST::Si { condicion, entonces, sino })
     }
 
     fn parsear_mientras(&mut self) -> Result<StmtAST, String> {
@@ -427,10 +319,7 @@ impl Parser {
         self.comer(Token::Para)?;
         self.comer(Token::Cada)?;
         let variable = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
         self.comer(Token::En)?;
@@ -438,20 +327,13 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
-        Ok(StmtAST::ParaCada {
-            variable,
-            iterable,
-            cuerpo,
-        })
+        Ok(StmtAST::ParaCada { variable, iterable, cuerpo })
     }
 
     fn parsear_desde_hasta(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Desde)?;
         let variable = match self.token_actual().clone() {
-            Token::Identificador(n) => {
-                self.avanzar();
-                n
-            }
+            Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
         self.comer(Token::Asignar)?;
@@ -461,12 +343,7 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
-        Ok(StmtAST::DesdeHasta {
-            variable,
-            inicio,
-            fin,
-            cuerpo,
-        })
+        Ok(StmtAST::DesdeHasta { variable, inicio, fin, cuerpo })
     }
 
     fn parsear_segun(&mut self) -> Result<StmtAST, String> {
@@ -475,8 +352,6 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let mut casos = Vec::new();
         let mut default = None;
-        // 🛡️ Cada caso es: <expresión> => { bloque }
-        // El caso especial es: otro => { bloque }
         while *self.token_actual() != Token::LlaveCierra && !self.es_eof() {
             if self.coincide(Token::Otro) {
                 self.comer(Token::Flecha)?;
@@ -485,7 +360,6 @@ impl Parser {
                 self.comer(Token::LlaveCierra)?;
                 default = Some((ExprAST::Nada, body));
             } else {
-                // Caso normal: una expresión seguida de '=>'
                 let patron = self.parsear_expresion()?;
                 self.comer(Token::Flecha)?;
                 self.comer(Token::LlaveAbre)?;
@@ -495,11 +369,7 @@ impl Parser {
             }
         }
         self.comer(Token::LlaveCierra)?;
-        Ok(StmtAST::Segun {
-            valor,
-            casos,
-            default,
-        })
+        Ok(StmtAST::Segun { valor, casos, default })
     }
 
     fn parsear_intentar(&mut self) -> Result<StmtAST, String> {
@@ -523,10 +393,7 @@ impl Parser {
     fn parsear_probar(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Probar)?;
         let nombre = match self.token_actual().clone() {
-            Token::TextoLiteral(s) => {
-                self.avanzar();
-                s
-            }
+            Token::TextoLiteral(s) => { self.avanzar(); s }
             _ => return Err("Se esperaba nombre de prueba".to_string()),
         };
         self.comer(Token::LlaveAbre)?;
@@ -550,31 +417,34 @@ impl Parser {
         while *self.token_actual() == Token::Pipe {
             self.avanzar();
             let der = self.parsear_and()?;
-            izq = ExprAST::Binaria {
-                izq: Box::new(izq),
-                op: "|".to_string(),
-                der: Box::new(der),
-            };
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: "|".to_string(), der: Box::new(der) };
         }
         Ok(izq)
     }
 
     fn parsear_and(&mut self) -> Result<ExprAST, String> {
-        let mut izq = self.parsear_comparacion()?;
+        let mut izq = self.parsear_xor()?;
         while *self.token_actual() == Token::Ampersand {
             self.avanzar();
+            let der = self.parsear_xor()?;
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: "&".to_string(), der: Box::new(der) };
+        }
+        Ok(izq)
+    }
+
+    // 🆕 NUEVO: Nivel de precedencia para XOR bitwise (^)
+    fn parsear_xor(&mut self) -> Result<ExprAST, String> {
+        let mut izq = self.parsear_comparacion()?;
+        while *self.token_actual() == Token::Caret {
+            self.avanzar();
             let der = self.parsear_comparacion()?;
-            izq = ExprAST::Binaria {
-                izq: Box::new(izq),
-                op: "&".to_string(),
-                der: Box::new(der),
-            };
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: "^".to_string(), der: Box::new(der) };
         }
         Ok(izq)
     }
 
     fn parsear_comparacion(&mut self) -> Result<ExprAST, String> {
-        let mut izq = self.parsear_termino()?;
+        let mut izq = self.parsear_shift()?;
         loop {
             let op = match self.token_actual() {
                 Token::IgualIgual => "==",
@@ -586,12 +456,26 @@ impl Parser {
                 _ => break,
             };
             self.avanzar();
-            let der = self.parsear_termino()?;
-            izq = ExprAST::Binaria {
-                izq: Box::new(izq),
-                op: op.to_string(),
-                der: Box::new(der),
+            let der = self.parsear_shift()?;
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
+        }
+        Ok(izq)
+    }
+
+    // 🆕 NUEVO: Nivel de precedencia para shift (<<, >>, <<<, >>>)
+    fn parsear_shift(&mut self) -> Result<ExprAST, String> {
+        let mut izq = self.parsear_termino()?;
+        loop {
+            let op = match self.token_actual() {
+                Token::DobleMenorQue => "<<",
+                Token::DobleMayorQue => ">>",
+                Token::TripleMenorQue => "<<<",
+                Token::TripleMayorQue => ">>>",
+                _ => break,
             };
+            self.avanzar();
+            let der = self.parsear_termino()?;
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
         }
         Ok(izq)
     }
@@ -606,11 +490,7 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_factor()?;
-            izq = ExprAST::Binaria {
-                izq: Box::new(izq),
-                op: op.to_string(),
-                der: Box::new(der),
-            };
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
         }
         Ok(izq)
     }
@@ -626,11 +506,7 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_unario()?;
-            izq = ExprAST::Binaria {
-                izq: Box::new(izq),
-                op: op.to_string(),
-                der: Box::new(der),
-            };
+            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
         }
         Ok(izq)
     }
@@ -642,11 +518,6 @@ impl Parser {
                 let expr = self.parsear_unario()?;
                 Ok(ExprAST::NoBitwise(Box::new(expr)))
             }
-            // 🛡️ FIX #3 (parser): negación aritmética unaria con nodo nativo Negacion.
-            // Antes generaba el hack `0 - expr`, que rompía con flotantes porque
-            // el codegen infería I64 del lado izquierdo (0) y emitía 'sub i64'
-            // sobre un double. Ahora usa ExprAST::Negacion, que el codegen traduce
-            // a 'fneg double' / 'fneg float' / 'sub i64 0' según el tipo real.
             Token::Resta => {
                 self.avanzar();
                 let expr = self.parsear_unario()?;
@@ -663,43 +534,27 @@ impl Parser {
                 Token::Punto => {
                     self.avanzar();
                     let miembro = match self.token_actual().clone() {
-                        Token::Identificador(m) => {
-                            self.avanzar();
-                            m
-                        }
+                        Token::Identificador(m) => { self.avanzar(); m }
                         _ => return Err("Se esperaba nombre de miembro".to_string()),
                     };
-                    expr = ExprAST::AccesoMiembro {
-                        objeto: Box::new(expr),
-                        miembro,
-                    };
+                    expr = ExprAST::AccesoMiembro { objeto: Box::new(expr), miembro };
                 }
                 Token::CorcheteAbre => {
                     self.avanzar();
                     let indice = self.parsear_expresion()?;
                     self.comer(Token::CorcheteCierra)?;
-                    expr = ExprAST::Indexar {
-                        objeto: Box::new(expr),
-                        indice: Box::new(indice),
-                    };
+                    expr = ExprAST::Indexar { objeto: Box::new(expr), indice: Box::new(indice) };
                 }
                 Token::ParentesisAbre => {
                     if let ExprAST::Identificador(nombre) = expr {
                         self.avanzar();
                         let mut args = Vec::new();
-                        while *self.token_actual() != Token::ParentesisCierra
-                            && !self.es_eof()
-                        {
+                        while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
                             args.push(self.parsear_expresion()?);
-                            if *self.token_actual() == Token::Coma {
-                                self.avanzar();
-                            }
+                            if *self.token_actual() == Token::Coma { self.avanzar(); }
                         }
                         self.comer(Token::ParentesisCierra)?;
-                        expr = ExprAST::LlamadaFuncion {
-                            nombre,
-                            argumentos: args,
-                        };
+                        expr = ExprAST::LlamadaFuncion { nombre, argumentos: args };
                     } else {
                         break;
                     }
@@ -712,37 +567,22 @@ impl Parser {
 
     fn parsear_primario(&mut self) -> Result<ExprAST, String> {
         match self.token_actual().clone() {
-            Token::NumeroEntero(n) => {
+            Token::NumeroEntero(n) => { self.avanzar(); Ok(ExprAST::Entero(n)) }
+            Token::NumeroFlotante(f) => { self.avanzar(); Ok(ExprAST::Flotante(f)) }
+            Token::TextoLiteral(s) => { self.avanzar(); Ok(ExprAST::Texto(s)) }
+            Token::Nada => { self.avanzar(); Ok(ExprAST::Nada) }
+            Token::CorcheteAbre => {
                 self.avanzar();
-                Ok(ExprAST::Entero(n))
-            }
-            Token::NumeroFlotante(f) => {
-                self.avanzar();
-                Ok(ExprAST::Flotante(f))
-            }
-            Token::TextoLiteral(s) => {
-                self.avanzar();
-                Ok(ExprAST::Texto(s))
-            }
-            Token::Nada => {
-                self.avanzar();
-                Ok(ExprAST::Nada)
+                let mut elementos = Vec::new();
+                while *self.token_actual() != Token::CorcheteCierra && !self.es_eof() {
+                    elementos.push(self.parsear_expresion()?);
+                    if *self.token_actual() == Token::Coma { self.avanzar(); }
+                }
+                self.comer(Token::CorcheteCierra)?;
+                Ok(ExprAST::Lista(elementos))
             }
             Token::Identificador(nombre) => {
                 self.avanzar();
-                // Verificar si es una lista literal [a, b, c]
-                if *self.token_actual() == Token::CorcheteAbre {
-                    self.avanzar();
-                    let mut elementos = Vec::new();
-                    while *self.token_actual() != Token::CorcheteCierra && !self.es_eof() {
-                        elementos.push(self.parsear_expresion()?);
-                        if *self.token_actual() == Token::Coma {
-                            self.avanzar();
-                        }
-                    }
-                    self.comer(Token::CorcheteCierra)?;
-                    return Ok(ExprAST::Lista(elementos));
-                }
                 Ok(ExprAST::Identificador(nombre))
             }
             Token::Laburo => self.parsear_laburo_anonimo(),
@@ -752,10 +592,7 @@ impl Parser {
                 self.comer(Token::ParentesisCierra)?;
                 Ok(expr)
             }
-            _ => Err(format!(
-                "Expresión inválida: {:?}",
-                self.token_actual()
-            )),
+            _ => Err(format!("Expresión inválida: {:?}", self.token_actual())),
         }
     }
 
@@ -765,18 +602,13 @@ impl Parser {
         let mut parametros = Vec::new();
         while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
             let param_nombre = match self.token_actual().clone() {
-                Token::Identificador(n) => {
-                    self.avanzar();
-                    n
-                }
+                Token::Identificador(n) => { self.avanzar(); n }
                 _ => return Err("Se esperaba nombre de parámetro".to_string()),
             };
             self.comer(Token::DosPuntos)?;
             let param_tipo = self.parsear_tipo()?;
             parametros.push((param_nombre, param_tipo));
-            if *self.token_actual() == Token::Coma {
-                self.avanzar();
-            }
+            if *self.token_actual() == Token::Coma { self.avanzar(); }
         }
         self.comer(Token::ParentesisCierra)?;
         self.comer(Token::DosPuntos)?;
@@ -784,10 +616,6 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
-        Ok(ExprAST::LaburoAnonimo {
-            parametros,
-            tipo_retorno,
-            cuerpo,
-        })
+        Ok(ExprAST::LaburoAnonimo { parametros, tipo_retorno, cuerpo })
     }
 }
