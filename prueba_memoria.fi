@@ -1,0 +1,44 @@
+// prueba_memoria.fi
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de Scopes de Memoria ===")
+    
+    // 1. Creamos un contexto de memoria
+    crear ctx: i64 = scope_nuevo()
+    
+    // 2. Creamos objetos DENTRO de ese contexto
+    crear mi_lista: i64 = scope_lista_nueva(ctx)
+    lista_agregar_i64(mi_lista, 100)
+    lista_agregar_i64(mi_lista, 200)
+    lista_agregar_i64(mi_lista, 300)
+    
+    crear mi_mapa: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_i64(mi_mapa, "edad", 30)
+    mapa_insertar_i64(mi_mapa, "puntos", 99)
+    
+    crear mi_texto: i64 = scope_texto_nuevo(ctx)
+    td_agregar(mi_texto, "Hola desde Fierro!")
+    
+    // 3. Usamos los objetos normalmente
+    imprimir_texto("Lista[1]:")
+    imprimir_i64(lista_obtener_i64(mi_lista, 1))
+    
+    imprimir_texto("Mapa['puntos']:")
+    imprimir_i64(mapa_obtener_i64(mi_mapa, "puntos"))
+    
+    imprimir_texto("Texto:")
+    imprimir_texto(td_como_texto(mi_texto))
+    
+    imprimir_texto("Objetos en el scope antes de liberar:")
+    imprimir_i64(scope_cantidad_objetos(ctx))
+    
+    // 4. ¡MAGIA! Liberamos TODO de una sola vez.
+    // No llamamos a lista_liberar, mapa_liberar ni td_liberar.
+    libera(ctx)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    
+    // 5. El Centinela debería reportar 0 fugas
+    memoria_reporte()
+}
