@@ -1,0 +1,54 @@
+// prueba_basedatos.fi
+usar "basedatos"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de Base de Datos Nativa Fierro ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    crear ruta_db: texto = "test_db.json"
+    
+    crear db: i64 = bd_abrir(ctx, ruta_db)
+    
+    crear usuario1: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(usuario1, "nombre", "Gerardo")
+    mapa_insertar_i64(usuario1, "edad", 44)
+    
+    crear usuario2: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(usuario2, "nombre", "Fierro")
+    mapa_insertar_i64(usuario2, "edad", 1)
+    
+    bd_insertar(ctx, db, "usuarios", 1, usuario1)
+    bd_insertar(ctx, db, "usuarios", 2, usuario2)
+    
+    imprimir_texto("Registros insertados en memoria.")
+    
+    imprimir_texto("Consultando usuario con ID 1:")
+    crear resultado: i64 = bd_obtener(db, "usuarios", 1)
+    si resultado != 0 {
+        // ✅ CORREGIDO: mapa_obtener_texto ahora devuelve texto (i8*) directamente.
+        // Ya no necesitamos td_como_texto ni liberar un handle intermedio.
+        crear nombre: texto = mapa_obtener_texto(resultado, "nombre")
+        crear edad: i64 = mapa_obtener_i64(resultado, "edad")
+        
+        imprimir_texto("Nombre:")
+        imprimir_texto(nombre)
+        imprimir_texto("Edad:")
+        imprimir_i64(edad)
+    }
+    
+    imprimir_texto("Guardando en disco...")
+    bd_guardar(db)
+    imprimir_texto("Guardado!")
+    
+    imprimir_texto("Eliminando usuario 2...")
+    bd_eliminar(db, "usuarios", 2)
+    
+    bd_guardar(db)
+    
+    imprimir_texto("Liberando contexto de memoria...")
+    libera(ctx)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

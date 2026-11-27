@@ -25,7 +25,7 @@ void lista_agregar_i64(Lista_i64* l, long long val) {
     FIERRO_CHECK(l, "Lista_i64");
     if (l->longitud >= l->capacidad) {
         long long vieja_cap = l->capacidad;
-        l->capacidad *= 2;  // ✅ CORREGIDO: multiplicar por 2
+        l->capacidad *= 2;  // ✅ CORREGIDO: multiplicar por 2 (antes estaba = 2)
         long long* nuevos = (long long*)realloc(l->datos, sizeof(long long) * l->capacidad);
         if (!nuevos) { fprintf(stderr, "❌ PANIC: realloc falló\n"); exit(1); }
         l->datos = nuevos;
@@ -43,7 +43,6 @@ long long lista_obtener_i64(Lista_i64* l, long long idx) {
     return l->datos[idx];
 }
 
-// 🆕 Asignar valor a un índice específico
 void lista_asignar_i64(Lista_i64* l, long long idx, long long val) {
     FIERRO_CHECK(l, "Lista_i64");
     if (idx < 0 || idx >= l->longitud) {
@@ -89,13 +88,11 @@ void lista_liberar(Lista_i64* l) {
 
 static int aleatoria_inicializada = 0;
 
-// 🆕 Inicializar el generador con una semilla
 void aleatoria_semilla(long long semilla) {
     srand((unsigned int)semilla);
     aleatoria_inicializada = 1;
 }
 
-// 🆕 Número entero entre min y max (inclusive)
 long long aleatoria_entre(long long min, long long max) {
     if (!aleatoria_inicializada) {
         srand((unsigned int)time(NULL));
@@ -109,7 +106,6 @@ long long aleatoria_entre(long long min, long long max) {
     return min + (rand() % (max - min + 1));
 }
 
-// 🆕 Número decimal entre 0.0 y 1.0
 double aleatoria_decimal() {
     if (!aleatoria_inicializada) {
         srand((unsigned int)time(NULL));

@@ -1,0 +1,81 @@
+// src/std/basedatos.fi
+// ============================================
+// 🗄️ BASE DE DATOS NATIVA FIERRO (V1)
+// ============================================
+usar "archivos"
+usar "memoria"
+usar "mapa_i64"
+
+laburo bd_abrir(ctx: i64, ruta: texto): i64 {
+    crear db: i64 = scope_lista_nueva(ctx)
+    
+    crear datos: i64 = 0
+    si archivo_existe(ruta) {
+        crear contenido: texto = archivo_leer(ruta)
+        datos = scope_registrar_mapa(ctx, json_parse(contenido))
+    } sino {
+        datos = scope_registrar_mapa(ctx, mapa_nuevo())
+    }
+    
+    lista_agregar_i64(db, datos)
+    lista_agregar_i64(db, 0)
+    
+    crear ruta_td: i64 = scope_texto_nuevo(ctx)
+    td_agregar(ruta_td, ruta)
+    lista_agregar_i64(db, ruta_td)
+    
+    devolver db
+}
+
+laburo bd_insertar(ctx: i64, db: i64, tabla: texto, id: i64, registro: i64): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    
+    crear tabla_handle: i64 = 0
+    si mapa_contiene(datos, tabla) {
+        tabla_handle = mapa_obtener_i64(datos, tabla)
+    } sino {
+        tabla_handle = scope_mapa_i64_nuevo(ctx)
+        mapa_insertar_i64(datos, tabla, tabla_handle)
+    }
+    
+    mapa_i64_insertar(tabla_handle, id, registro)
+    lista_asignar_i64(db, 1, 1)
+    
+    devolver nada
+}
+
+laburo bd_obtener(db: i64, tabla: texto, id: i64): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        si mapa_i64_contiene(tabla_handle, id) {
+            devolver mapa_i64_obtener(tabla_handle, id)
+        }
+    }
+    devolver 0
+}
+
+laburo bd_guardar(db: i64): vacio {
+    crear dirty: i64 = lista_obtener_i64(db, 1)
+    si dirty == 1 {
+        crear datos: i64 = lista_obtener_i64(db, 0)
+        crear ruta_td: i64 = lista_obtener_i64(db, 2)
+        crear ruta: texto = td_como_texto(ruta_td)
+        
+        crear json_texto: texto = json_a_texto(datos)
+        archivo_escribir(ruta, json_texto)
+        
+        lista_asignar_i64(db, 1, 0)
+    }
+    devolver nada
+}
+
+laburo bd_eliminar(db: i64, tabla: texto, id: i64): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        mapa_i64_eliminar(tabla_handle, id)
+        lista_asignar_i64(db, 1, 1)
+    }
+    devolver nada
+}

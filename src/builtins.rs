@@ -59,10 +59,8 @@ pub fn registrar_builtins(
     builtin!("lista_nueva_i64", "handle");
     builtin!("lista_agregar_i64", "void", ["handle", "i64"]);
     builtin!("lista_obtener_i64", "i64", ["handle", "i64"]);
-    // 🆕 Asignar valor a índice específico (para HashMap nativo en Fierro)
     builtin!("lista_asignar_i64", "void", ["handle", "i64", "i64"]);
-    // 🆕 Quitar el último elemento (esencial para Pila/Stack)
-    builtin!("lista_quitar_ultimo", "void", ["handle"]);
+    builtin!("lista_quitar_ultimo", "void", ["handle"]); // 🆕 Esencial para Pila/Stack
     builtin!("lista_longitud_i64", "i64", ["handle"]);
     builtin!("lista_liberar", "void", ["handle"]);
 
@@ -72,7 +70,8 @@ pub fn registrar_builtins(
     builtin!("mapa_insertar_i64", "void", ["handle", "i8*", "i64"]);
     builtin!("mapa_insertar_texto", "void", ["handle", "i8*", "i8*"]);
     builtin!("mapa_obtener_i64", "i64", ["handle", "i8*"]);
-    builtin!("mapa_obtener_texto", "handle", ["handle", "i8*"]);
+    // ✅ CORREGIDO: Ahora retorna "i8*" (texto) en lugar de "handle", evitando fugas.
+    builtin!("mapa_obtener_texto", "i8*", ["handle", "i8*"]);
     builtin!("mapa_contiene", "i64", ["handle", "i8*"]);
     builtin!("mapa_eliminar", "void", ["handle", "i8*"]);
     builtin!("mapa_tamano", "i64", ["handle"]);
@@ -181,7 +180,7 @@ pub fn registrar_builtins(
     builtin!("crypto_firmar", "void", ["i8*", "i8*", "i64", "i8*"]);
     builtin!("crypto_verificar", "i64", ["i8*", "i8*", "i64", "i8*"]);
 
-    // --- 🎲 Aleatorios (NUEVO) ---
+    // --- 🎲 Aleatorios ---
     builtin!("aleatoria_semilla", "void", ["i64"]);
     builtin!("aleatoria_entre", "i64", ["i64", "i64"]);
     builtin!("aleatoria_decimal", "double");

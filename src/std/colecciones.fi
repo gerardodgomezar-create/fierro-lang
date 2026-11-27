@@ -1,0 +1,127 @@
+// src/std/colecciones.fi
+// ============================================
+// 📦 COLECCIONES DE DATOS (100% Fierro Nativo)
+// ============================================
+// Estructuras de datos clásicas adaptadas al español latino
+// y al sistema de gestión de memoria por scopes (libera).
+// ============================================
+
+// 🆕 Importamos mapa_i64 porque Conjunto lo usa internamente
+usar "mapa_i64"
+
+// ==========================================
+// 📚 PILA (Stack) - LIFO: Último en entrar, primero en salir
+// ==========================================
+laburo pila_nueva(ctx: i64): i64 {
+    devolver scope_lista_nueva(ctx)
+}
+
+laburo pila_apilar(pila: i64, valor: i64): vacio {
+    lista_agregar_i64(pila, valor)
+    devolver nada
+}
+
+laburo pila_desapilar(pila: i64): i64 {
+    crear tamano: i64 = lista_longitud_i64(pila)
+    si tamano == 0 {
+        devolver 0
+    }
+    crear valor: i64 = lista_obtener_i64(pila, tamano - 1)
+    lista_quitar_ultimo(pila)
+    devolver valor
+}
+
+laburo pila_tope(pila: i64): i64 {
+    crear tamano: i64 = lista_longitud_i64(pila)
+    si tamano == 0 {
+        devolver 0
+    }
+    devolver lista_obtener_i64(pila, tamano - 1)
+}
+
+laburo pila_vacia(pila: i64): i64 {
+    si lista_longitud_i64(pila) == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo pila_tamano(pila: i64): i64 {
+    devolver lista_longitud_i64(pila)
+}
+
+// ==========================================
+// 🚶 COLA (Queue) - FIFO: Primero en entrar, primero en salir
+// ==========================================
+laburo cola_nueva(ctx: i64): i64 {
+    devolver scope_lista_nueva(ctx)
+}
+
+laburo cola_encolar(cola: i64, valor: i64): vacio {
+    lista_agregar_i64(cola, valor)
+    devolver nada
+}
+
+laburo cola_desencolar(cola: i64): i64 {
+    crear tamano: i64 = lista_longitud_i64(cola)
+    si tamano == 0 {
+        devolver 0
+    }
+    // Obtenemos el primer elemento
+    crear valor: i64 = lista_obtener_i64(cola, 0)
+    
+    // Desplazamos todos los elementos a la izquierda
+    crear i: i64 = 0
+    mientras i < tamano - 1 {
+        crear siguiente: i64 = lista_obtener_i64(cola, i + 1)
+        lista_asignar_i64(cola, i, siguiente)
+        i = i + 1
+    }
+    lista_quitar_ultimo(cola)
+    
+    devolver valor
+}
+
+laburo cola_frente(cola: i64): i64 {
+    si lista_longitud_i64(cola) == 0 {
+        devolver 0
+    }
+    devolver lista_obtener_i64(cola, 0)
+}
+
+laburo cola_vacia(cola: i64): i64 {
+    si lista_longitud_i64(cola) == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+laburo cola_tamano(cola: i64): i64 {
+    devolver lista_longitud_i64(cola)
+}
+
+// ==========================================
+// 🎯 CONJUNTO (Set) - Elementos únicos (usa mapa_i64 internamente)
+// ==========================================
+laburo conjunto_nuevo(ctx: i64): i64 {
+    // Usamos un mapa_i64 donde la clave es el valor y el valor es 1 (presencia)
+    devolver scope_mapa_i64_nuevo(ctx)
+}
+
+laburo conjunto_agregar(conjunto: i64, valor: i64): vacio {
+    mapa_i64_insertar(conjunto, valor, 1)
+    devolver nada
+}
+
+laburo conjunto_eliminar(conjunto: i64, valor: i64): vacio {
+    mapa_i64_eliminar(conjunto, valor)
+    devolver nada
+}
+
+laburo conjunto_contiene(conjunto: i64, valor: i64): i64 {
+    devolver mapa_i64_contiene(conjunto, valor)
+}
+
+laburo conjunto_tamano(conjunto: i64): i64 {
+    devolver mapa_i64_tamano(conjunto)
+}

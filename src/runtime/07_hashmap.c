@@ -131,22 +131,24 @@ long long mapa_obtener_i64(void* mapa_ptr, const char* clave) {
     return 0;
 }
 
-void* mapa_obtener_texto(void* mapa_ptr, const char* clave) {
+// ✅ CORREGIDO: Ahora devuelve el puntero al texto directamente (i8*), sin crear un td nuevo.
+// Esto elimina la fuga de memoria y simplifica la API.
+const char* mapa_obtener_texto(void* mapa_ptr, const char* clave) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
-    if (!clave) return td_desde_texto("");
+    if (!clave) return "";
     uint64_t idx = hashmap_hash(clave) % m->capacidad;
     HashMapNodo* nodo = m->buckets[idx];
     while (nodo) {
         if (strcmp(nodo->clave, clave) == 0) {
             if (nodo->tipo_valor == 1 && nodo->valor) {
-                return td_desde_texto((const char*)nodo->valor);
+                return (const char*)nodo->valor;
             }
-            return td_desde_texto("");
+            return "";
         }
         nodo = nodo->siguiente;
     }
-    return td_desde_texto("");
+    return "";
 }
 
 long long mapa_contiene(void* mapa_ptr, const char* clave) {

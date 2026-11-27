@@ -2,33 +2,20 @@
 // ============================================
 // 🧠 SISTEMA DE SCOPES DE MEMORIA (ARENAS)
 // ============================================
-// Gestión de memoria 100% en Fierro nativo.
-// Agrupa objetos en un contexto y los libera todos de una vez.
-//
-// Estructura interna del scope (Lista de i64):
-//   [0] = Tag identificador (valor fijo: 1)
-//   [1] = Lista de handles de listas registradas
-//   [2] = Lista de handles de mapas registrados
-//   [3] = Lista de handles de textos registrados
-// ============================================
+usar "mapa_i64"
 
-// Crear un nuevo scope de memoria
 laburo scope_nuevo(): i64 {
     crear scope: i64 = lista_nueva_i64()
-    
-    // Slot 0: Tag identificador (siempre 1 para indicar "scope válido")
+
     lista_agregar_i64(scope, 1)
-    // Slot 1: Lista de handles de listas
     lista_agregar_i64(scope, lista_nueva_i64())
-    // Slot 2: Lista de handles de mapas
     lista_agregar_i64(scope, lista_nueva_i64())
-    // Slot 3: Lista de handles de textos
     lista_agregar_i64(scope, lista_nueva_i64())
-    
+    lista_agregar_i64(scope, lista_nueva_i64())
+
     devolver scope
 }
 
-// Crear y registrar una lista en el scope
 laburo scope_lista_nueva(scope: i64): i64 {
     crear handle: i64 = lista_nueva_i64()
     crear listas: i64 = lista_obtener_i64(scope, 1)
@@ -36,7 +23,6 @@ laburo scope_lista_nueva(scope: i64): i64 {
     devolver handle
 }
 
-// Crear y registrar un mapa en el scope
 laburo scope_mapa_nuevo(scope: i64): i64 {
     crear handle: i64 = mapa_nuevo()
     crear mapas: i64 = lista_obtener_i64(scope, 2)
@@ -44,7 +30,13 @@ laburo scope_mapa_nuevo(scope: i64): i64 {
     devolver handle
 }
 
-// Crear y registrar un texto en el scope
+laburo scope_mapa_i64_nuevo(scope: i64): i64 {
+    crear handle: i64 = mapa_i64_nuevo()
+    crear mapas_i64: i64 = lista_obtener_i64(scope, 4)
+    lista_agregar_i64(mapas_i64, handle)
+    devolver handle
+}
+
 laburo scope_texto_nuevo(scope: i64): i64 {
     crear handle: i64 = td_nuevo()
     crear textos: i64 = lista_obtener_i64(scope, 3)
@@ -52,9 +44,7 @@ laburo scope_texto_nuevo(scope: i64): i64 {
     devolver handle
 }
 
-// 🎯 LA FUNCIÓN ESTRELLA: Liberar TODO el scope de una vez
 laburo libera(scope: i64): vacio {
-    // 1. Liberar todas las listas registradas
     crear listas: i64 = lista_obtener_i64(scope, 1)
     crear cant: i64 = lista_longitud_i64(listas)
     crear i: i64 = 0
@@ -63,8 +53,7 @@ laburo libera(scope: i64): vacio {
         i = i + 1
     }
     lista_liberar(listas)
-    
-    // 2. Liberar todos los mapas registrados
+
     crear mapas: i64 = lista_obtener_i64(scope, 2)
     cant = lista_longitud_i64(mapas)
     i = 0
@@ -73,8 +62,7 @@ laburo libera(scope: i64): vacio {
         i = i + 1
     }
     lista_liberar(mapas)
-    
-    // 3. Liberar todos los textos registrados
+
     crear textos: i64 = lista_obtener_i64(scope, 3)
     cant = lista_longitud_i64(textos)
     i = 0
@@ -83,17 +71,31 @@ laburo libera(scope: i64): vacio {
         i = i + 1
     }
     lista_liberar(textos)
-    
-    // 4. Liberar el scope mismo
+
+    crear mapas_i64: i64 = lista_obtener_i64(scope, 4)
+    cant = lista_longitud_i64(mapas_i64)
+    i = 0
+    mientras i < cant {
+        mapa_i64_liberar(lista_obtener_i64(mapas_i64, i))
+        i = i + 1
+    }
+    lista_liberar(mapas_i64)
+
     lista_liberar(scope)
-    
+
     devolver nada
 }
 
-// Obtener cantidad total de objetos vivos en el scope
+laburo scope_registrar_mapa(scope: i64, handle: i64): i64 {
+    crear mapas: i64 = lista_obtener_i64(scope, 2)
+    lista_agregar_i64(mapas, handle)
+    devolver handle
+}
+
 laburo scope_cantidad_objetos(scope: i64): i64 {
     crear listas: i64 = lista_obtener_i64(scope, 1)
     crear mapas: i64 = lista_obtener_i64(scope, 2)
     crear textos: i64 = lista_obtener_i64(scope, 3)
-    devolver lista_longitud_i64(listas) + lista_longitud_i64(mapas) + lista_longitud_i64(textos)
+    crear mapas_i64: i64 = lista_obtener_i64(scope, 4)
+    devolver lista_longitud_i64(listas) + lista_longitud_i64(mapas) + lista_longitud_i64(textos) + lista_longitud_i64(mapas_i64)
 }
