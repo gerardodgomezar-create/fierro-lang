@@ -1,0 +1,54 @@
+// src/std/aleatorio.fi
+// ============================================
+// 🎲 GENERADOR DE NÚMEROS ALEATORIOS
+// ============================================
+
+// Inicializar el generador con una semilla
+laburo aleatoria_iniciar(semilla: i64): vacio {
+    aleatoria_semilla(semilla)
+    devolver nada
+}
+
+// Inicializar con la hora actual (aleatoriedad real)
+laburo aleatoria_iniciar_automatico(): vacio {
+    aleatoria_semilla(tiempo_unix())
+    devolver nada
+}
+
+// Número entero entre min y max (inclusive)
+laburo aleatoria_numero(min: i64, max: i64): i64 {
+    devolver aleatoria_entre(min, max)
+}
+
+// Número decimal entre 0.0 y 1.0
+laburo aleatoria_fraccion(): f64 {  // ✅ CORREGIDO: f64 en lugar de double
+    devolver aleatoria_decimal()
+}
+
+// Elegir un elemento aleatorio de una lista
+laburo aleatoria_elegir_lista(lista: i64): i64 {
+    crear tamano: i64 = lista_longitud_i64(lista)
+    si tamano == 0 {
+        devolver 0
+    }
+    crear indice: i64 = aleatoria_entre(0, tamano - 1)
+    devolver lista_obtener_i64(lista, indice)
+}
+
+// Barajar una lista (algoritmo Fisher-Yates)
+laburo aleatoria_barajar(lista: i64): vacio {
+    crear tamano: i64 = lista_longitud_i64(lista)
+    si tamano <= 1 {
+        devolver nada
+    }
+    crear i: i64 = tamano - 1
+    mientras i > 0 {
+        crear j: i64 = aleatoria_entre(0, i)
+        crear temp: i64 = lista_obtener_i64(lista, i)
+        crear valor_j: i64 = lista_obtener_i64(lista, j)
+        lista_asignar_i64(lista, i, valor_j)
+        lista_asignar_i64(lista, j, temp)
+        i = i - 1
+    }
+    devolver nada
+}

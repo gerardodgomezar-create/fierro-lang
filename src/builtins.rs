@@ -61,6 +61,8 @@ pub fn registrar_builtins(
     builtin!("lista_obtener_i64", "i64", ["handle", "i64"]);
     // 🆕 Asignar valor a índice específico (para HashMap nativo en Fierro)
     builtin!("lista_asignar_i64", "void", ["handle", "i64", "i64"]);
+    // 🆕 Quitar el último elemento (esencial para Pila/Stack)
+    builtin!("lista_quitar_ultimo", "void", ["handle"]);
     builtin!("lista_longitud_i64", "i64", ["handle"]);
     builtin!("lista_liberar", "void", ["handle"]);
 
@@ -178,6 +180,11 @@ pub fn registrar_builtins(
     builtin!("crypto_generar_claves", "void", ["i8*", "i8*"]);
     builtin!("crypto_firmar", "void", ["i8*", "i8*", "i64", "i8*"]);
     builtin!("crypto_verificar", "i64", ["i8*", "i8*", "i64", "i8*"]);
+
+    // --- 🎲 Aleatorios (NUEVO) ---
+    builtin!("aleatoria_semilla", "void", ["i64"]);
+    builtin!("aleatoria_entre", "i64", ["i64", "i64"]);
+    builtin!("aleatoria_decimal", "double");
 }
 
 pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {

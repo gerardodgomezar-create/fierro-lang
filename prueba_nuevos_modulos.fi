@@ -1,0 +1,55 @@
+// prueba_nuevos_modulos.fi
+usar "aleatorio"
+usar "archivos"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de Nuevos Módulos Nativos ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    
+    // 1. Probar aleatorios
+    imprimir_texto("--- ALEATORIOS ---")
+    aleatoria_iniciar_automatico()
+    
+    imprimir_texto("Número entre 1 y 100:")
+    imprimir_i64(aleatoria_numero(1, 100))
+    
+    imprimir_texto("Fracción entre 0 y 1:")
+    imprimir_f64(aleatoria_fraccion())
+    
+    // Crear lista y barajarla
+    crear mi_lista: i64 = scope_lista_nueva(ctx)
+    lista_agregar_i64(mi_lista, 1)
+    lista_agregar_i64(mi_lista, 2)
+    lista_agregar_i64(mi_lista, 3)
+    lista_agregar_i64(mi_lista, 4)
+    lista_agregar_i64(mi_lista, 5)
+    
+    imprimir_texto("Lista original:")
+    imprimir_i64(lista_obtener_i64(mi_lista, 0))
+    imprimir_i64(lista_obtener_i64(mi_lista, 1))
+    imprimir_i64(lista_obtener_i64(mi_lista, 2))
+    
+    aleatoria_barajar(mi_lista)
+    
+    imprimir_texto("Lista barajada:")
+    imprimir_i64(lista_obtener_i64(mi_lista, 0))
+    imprimir_i64(lista_obtener_i64(mi_lista, 1))
+    imprimir_i64(lista_obtener_i64(mi_lista, 2))
+    
+    // 2. Probar archivos
+    imprimir_texto("--- ARCHIVOS ---")
+    imprimir_texto("Ruta actual:")
+    imprimir_texto(archivo_ruta_actual())
+    
+    imprimir_texto("¿Existe este archivo?")
+    imprimir_i64(archivo_existe("prueba_nuevos_modulos.fi"))
+    
+    // 3. Liberar todo
+    imprimir_texto("--- Liberando contexto ---")
+    libera(ctx)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

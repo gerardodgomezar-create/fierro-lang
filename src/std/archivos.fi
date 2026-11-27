@@ -1,0 +1,86 @@
+// src/std/archivos.fi
+// ============================================
+// 📁 OPERACIONES DE ARCHIVOS
+// ============================================
+
+// Leer archivo completo como texto
+laburo archivo_leer(ruta: texto): texto {
+    devolver leer_archivo(ruta)
+}
+
+// Escribir texto a un archivo
+laburo archivo_escribir(ruta: texto, contenido: texto): i64 {
+    devolver escribir_archivo(ruta, contenido)
+}
+
+// Verificar si un archivo existe
+laburo archivo_existe(ruta: texto): i64 {
+    devolver fs_existe(ruta)
+}
+
+// Verificar si es una carpeta
+laburo archivo_es_carpeta(ruta: texto): i64 {
+    devolver fs_es_carpeta(ruta)
+}
+
+// Crear una carpeta
+laburo archivo_crear_carpeta(ruta: texto): i64 {
+    devolver fs_crear_carpeta(ruta)
+}
+
+// Leer archivo línea por línea (retorna lista de handles de td_* en un scope)
+laburo archivo_leer_lineas(ctx: i64, ruta: texto): i64 {
+    crear contenido_crudo: texto = leer_archivo(ruta)
+    // ✅ CORREGIDO: Convertir a td_* para poder trabajar con caracteres
+    crear contenido: i64 = td_desde_texto(contenido_crudo)
+    crear lineas: i64 = scope_lista_nueva(ctx)
+    
+    crear inicio: i64 = 0
+    crear longitud: i64 = td_longitud(contenido)
+    crear i: i64 = 0
+    
+    mientras i < longitud {
+        crear caracter: i64 = td_obtener_char(contenido, i)
+        si caracter == 10 | caracter == 13 {  // \n o \r
+            si i > inicio {
+                crear linea: i64 = td_substring(contenido, inicio, i - inicio)
+                lista_agregar_i64(lineas, linea)
+            }
+            inicio = i + 1
+        }
+        i = i + 1
+    }
+    
+    // Agregar última línea si existe
+    si inicio < longitud {
+        crear linea: i64 = td_substring(contenido, inicio, longitud - inicio)
+        lista_agregar_i64(lineas, linea)
+    }
+    
+    td_liberar(contenido)  // Liberar el td_* temporal
+    devolver lineas
+}
+
+// Listar archivos en un directorio (retorna lista de handles de td_* en un scope)
+laburo archivo_listar_directorio(ctx: i64, ruta: texto): i64 {
+    crear fs_lista: i64 = fs_listar_directorio(ruta)
+    crear cantidad: i64 = fs_lista_longitud(fs_lista)
+    crear resultado: i64 = scope_lista_nueva(ctx)
+    
+    crear i: i64 = 0
+    mientras i < cantidad {
+        crear nombre_crudo: texto = fs_lista_nombre(fs_lista, i)
+        // ✅ CORREGIDO: Convertir texto a td_* para poder guardarlo en la lista
+        crear nombre: i64 = td_desde_texto(nombre_crudo)
+        lista_agregar_i64(resultado, nombre)
+        i = i + 1
+    }
+    
+    fs_lista_liberar(fs_lista)
+    devolver resultado
+}
+
+// Obtener la ruta actual
+laburo archivo_ruta_actual(): texto {
+    devolver fs_ruta_actual()
+}

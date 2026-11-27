@@ -1,0 +1,58 @@
+// src/std/redes.fi
+// ============================================
+// 🌐 OPERACIONES DE RED
+// ============================================
+// API simplificada para sockets TCP.
+// Integrado con el sistema de scopes (libera).
+// ============================================
+
+// Crear un servidor TCP
+laburo servidor_crear(): i64 {
+    devolver crear_socket_tcp()
+}
+
+// Enlazar servidor a un puerto
+laburo servidor_enlazar(servidor: i64, puerto: i64): i64 {
+    devolver escuchar_socket(servidor)
+}
+
+// Aceptar una conexión entrante
+laburo servidor_aceptar(servidor: i64): i64 {
+    devolver aceptar_conexion(servidor)
+}
+
+// Crear un cliente TCP
+laburo cliente_crear(): i64 {
+    devolver crear_socket_tcp()
+}
+
+// Conectar cliente a un servidor
+laburo cliente_conectar(cliente: i64, host: texto, puerto: i64): i64 {
+    devolver conectar_socket(cliente, host, puerto)
+}
+
+// Enviar datos (texto)
+laburo red_enviar(socket: i64, datos: texto): i64 {
+    devolver enviar_datos(socket, datos)
+}
+
+// Recibir datos (retorna texto en un scope)
+laburo red_recibir(ctx: i64, socket: i64, tamano_buffer: i64): texto {
+    crear buffer: i64 = crear_buffer(tamano_buffer)
+    crear bytes_recibidos: i64 = recibir_datos(socket, buffer, tamano_buffer)
+    crear resultado: texto = obtener_texto_buffer(buffer)
+    liberar_buffer(buffer)
+    devolver resultado
+}
+
+// Cerrar un socket
+laburo red_cerrar(socket: i64): vacio {
+    cerrar_socket(socket)
+    devolver nada
+}
+
+// Enviar y recibir en una sola operación (cliente)
+laburo cliente_enviar_recibir(ctx: i64, cliente: i64, datos: texto, tamano_respuesta: i64): texto {
+    red_enviar(cliente, datos)
+    devolver red_recibir(ctx, cliente, tamano_respuesta)
+}
