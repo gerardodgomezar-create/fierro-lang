@@ -60,7 +60,7 @@ pub fn registrar_builtins(
     builtin!("lista_agregar_i64", "void", ["handle", "i64"]);
     builtin!("lista_obtener_i64", "i64", ["handle", "i64"]);
     builtin!("lista_asignar_i64", "void", ["handle", "i64", "i64"]);
-    builtin!("lista_quitar_ultimo", "void", ["handle"]); // 🆕 Esencial para Pila/Stack
+    builtin!("lista_quitar_ultimo", "void", ["handle"]);
     builtin!("lista_longitud_i64", "i64", ["handle"]);
     builtin!("lista_liberar", "void", ["handle"]);
 
@@ -70,11 +70,15 @@ pub fn registrar_builtins(
     builtin!("mapa_insertar_i64", "void", ["handle", "i8*", "i64"]);
     builtin!("mapa_insertar_texto", "void", ["handle", "i8*", "i8*"]);
     builtin!("mapa_obtener_i64", "i64", ["handle", "i8*"]);
-    // ✅ CORREGIDO: Ahora retorna "i8*" (texto) en lugar de "handle", evitando fugas.
     builtin!("mapa_obtener_texto", "i8*", ["handle", "i8*"]);
     builtin!("mapa_contiene", "i64", ["handle", "i8*"]);
     builtin!("mapa_eliminar", "void", ["handle", "i8*"]);
     builtin!("mapa_tamano", "i64", ["handle"]);
+
+    // --- HashMap: puentes de solo lectura para el serializador nativo ---
+    builtin!("mapa_clave_indice", "i64", ["handle", "i64"]);
+    builtin!("mapa_valor_tipo", "i64", ["handle", "i8*"]);
+    builtin!("ptr_a_texto", "i8*", ["i64"]);
 
     // --- Matemáticas ---
     builtin!("seno", "double", ["double"]);

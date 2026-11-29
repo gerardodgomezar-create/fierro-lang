@@ -131,7 +131,7 @@ long long mapa_obtener_i64(void* mapa_ptr, const char* clave) {
     return 0;
 }
 
-// ✅ CORREGIDO: Ahora devuelve el puntero al texto directamente (i8*), sin crear un td nuevo.
+// Devuelve el puntero al texto directamente (i8*), sin crear un td nuevo.
 // Esto elimina la fuga de memoria y simplifica la API.
 const char* mapa_obtener_texto(void* mapa_ptr, const char* clave) {
     HashMap* m = (HashMap*)mapa_ptr;
@@ -190,4 +190,50 @@ long long mapa_tamano(void* mapa_ptr) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
     return (long long)m->tamano;
+}
+
+// ==========================================
+// 🔎 PUENTES DE SOLO LECTURA (Serializador Nativo)
+// ==========================================
+// Estas funciones NO asignan memoria. Solo exponen el contenido
+// del HashMap para que Fierro pueda iterarlo y serializarlo.
+// No dependen de Lista_i64 (evita problemas de orden de inclusión).
+// ==========================================
+
+// Devuelve el puntero (como i64) de la clave en la posición lógica 'indice'.
+// El orden es estable mientras no se modifique el mapa. 0 si fuera de rango.
+long long mapa_clave_indice(void* mapa_ptr, long long indice) {
+    HashMap* m = (HashMap*)mapa_ptr;
+    FIERRO_CHECK(m, "HashMap");
+    if (indice < 0) return 0;
+    long long actual = 0;
+    for (uint64_t i = 0; i < m->capacidad; i++) {
+        HashMapNodo* nodo = m->buckets[i];
+        while (nodo) {
+            if (actual == indice) return (long long)(intptr_t)nodo->clave;
+            actual++;
+            nodo = nodo->siguiente;
+        }
+    }
+    return 0;
+}
+
+// Devuelve el tipo del valor de una clave: 0 = i64, 1 = texto, -1 = no existe.
+long long mapa_valor_tipo(void* mapa_ptr, const char* clave) {
+    HashMap* m = (HashMap*)mapa_ptr;
+    FIERRO_CHECK(m, "HashMap");
+    if (!clave) return -1;
+    uint64_t idx = hashmap_hash(clave) % m->capacidad;
+    HashMapNodo* nodo = m->buckets[idx];
+    while (nodo) {
+        if (strcmp(nodo->clave, clave) == 0) return (long long)nodo->tipo_valor;
+        nodo = nodo->siguiente;
+    }
+    return -1;
+}
+
+// Convierte un puntero recibido como i64 de vuelta a texto (i8*). Sin copias.
+const char* ptr_a_texto(long long ptr) {
+    if (ptr == 0) return "";
+    return (const char*)(intptr_t)ptr;
 }

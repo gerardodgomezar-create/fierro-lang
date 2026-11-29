@@ -26,8 +26,6 @@ laburo inicio(): vacio {
     imprimir_texto("Consultando usuario con ID 1:")
     crear resultado: i64 = bd_obtener(db, "usuarios", 1)
     si resultado != 0 {
-        // ✅ CORREGIDO: mapa_obtener_texto ahora devuelve texto (i8*) directamente.
-        // Ya no necesitamos td_como_texto ni liberar un handle intermedio.
         crear nombre: texto = mapa_obtener_texto(resultado, "nombre")
         crear edad: i64 = mapa_obtener_i64(resultado, "edad")
         
@@ -37,14 +35,14 @@ laburo inicio(): vacio {
         imprimir_i64(edad)
     }
     
-    imprimir_texto("Guardando en disco...")
-    bd_guardar(db)
+    imprimir_texto("Guardando en disco (serializador nativo)...")
+    bd_guardar(ctx, db)
     imprimir_texto("Guardado!")
     
     imprimir_texto("Eliminando usuario 2...")
     bd_eliminar(db, "usuarios", 2)
     
-    bd_guardar(db)
+    bd_guardar(ctx, db)
     
     imprimir_texto("Liberando contexto de memoria...")
     libera(ctx)

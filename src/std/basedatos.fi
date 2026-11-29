@@ -1,6 +1,6 @@
 // src/std/basedatos.fi
 // ============================================
-// 🗄️ BASE DE DATOS NATIVA FIERRO (V1)
+// 🗄️ BASE DE DATOS NATIVA FIERRO (V2)
 // ============================================
 usar "archivos"
 usar "memoria"
@@ -55,14 +55,166 @@ laburo bd_obtener(db: i64, tabla: texto, id: i64): i64 {
     devolver 0
 }
 
-laburo bd_guardar(db: i64): vacio {
+// ============================================
+// 🆕 SERIALIZADOR NATIVO 100% FIERRO
+// ============================================
+
+// ✅ CORREGIDO: Convertimos el texto a handle (i64) una sola vez antes del bucle
+laburo bd_escape_texto(td_destino: i64, txt: texto): vacio {
+    crear longitud: i64 = longitud_texto(txt)
+    crear i: i64 = 0
+    crear td_txt: i64 = td_desde_texto(txt) // Convertir a handle
+    
+    mientras i < longitud {
+        crear ch: i64 = td_obtener_char(td_txt, i)
+        
+        si ch == 34 {
+            td_agregar(td_destino, "\\\"")
+        } sino {
+            si ch == 92 {
+                td_agregar(td_destino, "\\\\")
+            } sino {
+                si ch == 10 {
+                    td_agregar(td_destino, "\\n")
+                } sino {
+                    si ch == 13 {
+                        td_agregar(td_destino, "\\r")
+                    } sino {
+                        si ch == 9 {
+                            td_agregar(td_destino, "\\t")
+                        } sino {
+                            crear char_str: i64 = td_nuevo()
+                            td_agregar_char(char_str, ch)
+                            crear s: texto = td_como_texto(char_str)
+                            td_agregar(td_destino, s)
+                            td_liberar(char_str)
+                        }
+                    }
+                }
+            }
+        }
+        i = i + 1
+    }
+    
+    td_liberar(td_txt) // Liberar el handle al final
+    devolver nada
+}
+
+laburo bd_registro_a_json_en(ctx: i64, registro: i64, td_destino: i64): vacio {
+    crear cant: i64 = mapa_tamano(registro)
+    crear primero: i64 = 1
+    
+    td_agregar(td_destino, "{")
+    
+    crear i: i64 = 0
+    mientras i < cant {
+        crear clave_ptr: i64 = mapa_clave_indice(registro, i)
+        si clave_ptr != 0 {
+            crear clave: texto = ptr_a_texto(clave_ptr)
+            crear tipo: i64 = mapa_valor_tipo(registro, clave)
+            
+            si primero == 0 {
+                td_agregar(td_destino, ",")
+            }
+            primero = 0
+            
+            td_agregar(td_destino, "\"")
+            td_agregar(td_destino, clave)
+            td_agregar(td_destino, "\":")
+            
+            si tipo == 0 {
+                crear valor: i64 = mapa_obtener_i64(registro, clave)
+                crear valor_str: texto = i64_a_texto(valor)
+                td_agregar(td_destino, valor_str)
+            } sino {
+                si tipo == 1 {
+                    crear valor: texto = mapa_obtener_texto(registro, clave)
+                    td_agregar(td_destino, "\"")
+                    bd_escape_texto(td_destino, valor)
+                    td_agregar(td_destino, "\"")
+                }
+            }
+        }
+        i = i + 1
+    }
+    
+    td_agregar(td_destino, "}")
+    devolver nada
+}
+
+laburo bd_tabla_a_json_en(ctx: i64, tabla: i64, td_destino: i64): vacio {
+    crear capacidad: i64 = lista_obtener_i64(tabla, 0)
+    crear primero: i64 = 1
+    
+    td_agregar(td_destino, "{")
+    
+    crear i: i64 = 0
+    mientras i < capacidad {
+        crear id: i64 = lista_obtener_i64(tabla, 3 + i * 2)
+        crear registro: i64 = lista_obtener_i64(tabla, 3 + i * 2 + 1)
+        
+        si id != -999999999999 {
+            si primero == 0 {
+                td_agregar(td_destino, ",")
+            }
+            primero = 0
+            
+            crear id_str: texto = i64_a_texto(id)
+            td_agregar(td_destino, "\"")
+            td_agregar(td_destino, id_str)
+            td_agregar(td_destino, "\":")
+            
+            bd_registro_a_json_en(ctx, registro, td_destino)
+        }
+        
+        i = i + 1
+    }
+    
+    td_agregar(td_destino, "}")
+    devolver nada
+}
+
+laburo bd_serializar_en(ctx: i64, datos: i64, td_destino: i64): vacio {
+    crear cant: i64 = mapa_tamano(datos)
+    crear primero: i64 = 1
+    
+    td_agregar(td_destino, "{")
+    
+    crear i: i64 = 0
+    mientras i < cant {
+        crear clave_ptr: i64 = mapa_clave_indice(datos, i)
+        si clave_ptr != 0 {
+            crear clave: texto = ptr_a_texto(clave_ptr)
+            crear tabla: i64 = mapa_obtener_i64(datos, clave)
+            
+            si primero == 0 {
+                td_agregar(td_destino, ",")
+            }
+            primero = 0
+            
+            td_agregar(td_destino, "\"")
+            td_agregar(td_destino, clave)
+            td_agregar(td_destino, "\":")
+            
+            bd_tabla_a_json_en(ctx, tabla, td_destino)
+        }
+        i = i + 1
+    }
+    
+    td_agregar(td_destino, "}")
+    devolver nada
+}
+
+laburo bd_guardar(ctx: i64, db: i64): vacio {
     crear dirty: i64 = lista_obtener_i64(db, 1)
     si dirty == 1 {
         crear datos: i64 = lista_obtener_i64(db, 0)
         crear ruta_td: i64 = lista_obtener_i64(db, 2)
         crear ruta: texto = td_como_texto(ruta_td)
         
-        crear json_texto: texto = json_a_texto(datos)
+        crear td: i64 = scope_texto_nuevo(ctx)
+        bd_serializar_en(ctx, datos, td)
+        crear json_texto: texto = td_como_texto(td)
         archivo_escribir(ruta, json_texto)
         
         lista_asignar_i64(db, 1, 0)
