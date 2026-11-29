@@ -1,0 +1,48 @@
+// prueba_mapa_avanzado.fi
+usar "memoria"
+usar "mapa_i64"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba Mapa I64 V3 ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    crear mapa: i64 = scope_mapa_i64_nuevo(ctx)
+    
+    // 1. Insertar elementos
+    crear i: i64 = 1
+    mientras i <= 20 {
+        mapa_i64_insertar(mapa, i, i * 100)
+        i = i + 1
+    }
+    
+    imprimir_texto("Después de 20 inserciones:")
+    mapa_i64_reporte(mapa)
+    
+    // 2. Eliminar algunos
+    mapa_i64_eliminar(mapa, 5)
+    mapa_i64_eliminar(mapa, 10)
+    mapa_i64_eliminar(mapa, 15)
+    
+    imprimir_texto("Después de 3 eliminaciones:")
+    mapa_i64_reporte(mapa)
+    
+    // 3. Iterar con el iterador eficiente
+    imprimir_texto("Iterando elementos:")
+    crear j: i64 = 0
+    mientras j < mapa_i64_tamano(mapa) {
+        crear clave: i64 = mapa_i64_clave_en(mapa, j)
+        crear valor: i64 = mapa_i64_valor_en(mapa, j)
+        imprimir_i64(clave)
+        imprimir_texto("->")
+        imprimir_i64(valor)
+        j = j + 1
+    }
+    
+    // 4. Vaciar sin recrear
+    mapa_i64_vaciar(mapa)
+    imprimir_texto("Después de vaciar:")
+    mapa_i64_reporte(mapa)
+    
+    libera(ctx)
+    memoria_reporte()
+}

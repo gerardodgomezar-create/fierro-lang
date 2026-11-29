@@ -1,25 +1,51 @@
 // src/std/mapa_i64.fi
 // ============================================
-// 🗺️ MAPA CON CLAVES I64 (100% Fierro Nativo)
+// 🗺️ MAPA CON CLAVES I64 (V3 - Profesional)
+// ============================================
+// Características:
+// - Tombstones reales (BORRADO vs VACIO)
+// - Rehash dinámico automático
+// - Iterador eficiente
+// - Estadísticas de carga
 // ============================================
 
+// ==========================================
+// 🏗️ CONSTRUCCIÓN Y DESTRUCCIÓN
+// ==========================================
+
 laburo mapa_i64_nuevo(): i64 {
-    crear capacidad: i64 = 16
     crear lista: i64 = lista_nueva_i64()
-
-    lista_agregar_i64(lista, capacidad)
-    lista_agregar_i64(lista, 0)
-    lista_agregar_i64(lista, 0)
-
+    
+    // Estructura interna:
+    // [0] = capacidad
+    // [1] = cantidad de elementos activos
+    // [2] = cantidad de tombstones (borrados)
+    // [3] = contador de colisiones (estadística)
+    // [4..] = slots [clave, valor, clave, valor, ...]
+    
+    lista_agregar_i64(lista, 16)  // [0] capacidad inicial
+    lista_agregar_i64(lista, 0)   // [1] elementos activos
+    lista_agregar_i64(lista, 0)   // [2] tombstones
+    lista_agregar_i64(lista, 0)   // [3] colisiones
+    
     crear i: i64 = 0
-    mientras i < capacidad {
-        lista_agregar_i64(lista, -999999999999)
+    mientras i < 16 {
+        lista_agregar_i64(lista, -999999999999)  // VACIO
         lista_agregar_i64(lista, 0)
         i = i + 1
     }
-
+    
     devolver lista
 }
+
+laburo mapa_i64_liberar(mapa: i64): vacio {
+    lista_liberar(mapa)
+    devolver nada
+}
+
+// ==========================================
+// 🔧 FUNCIONES INTERNAS
+// ==========================================
 
 laburo mapa_i64_hash(clave: i64, capacidad: i64): i64 {
     crear hash: i64 = (clave * 2654435761) % capacidad
@@ -29,47 +55,169 @@ laburo mapa_i64_hash(clave: i64, capacidad: i64): i64 {
     devolver hash
 }
 
+laburo mapa_i64_capacidad(mapa: i64): i64 {
+    devolver lista_obtener_i64(mapa, 0)
+}
+
+laburo mapa_i64_tamano(mapa: i64): i64 {
+    devolver lista_obtener_i64(mapa, 1)
+}
+
+laburo mapa_i64_tombstones(mapa: i64): i64 {
+    devolver lista_obtener_i64(mapa, 2)
+}
+
+laburo mapa_i64_colisiones(mapa: i64): i64 {
+    devolver lista_obtener_i64(mapa, 3)
+}
+
+// Factor de carga en porcentaje (0-100)
+laburo mapa_i64_factor_carga(mapa: i64): i64 {
+    crear capacidad: i64 = mapa_i64_capacidad(mapa)
+    crear activos: i64 = mapa_i64_tamano(mapa)
+    crear tombstones: i64 = mapa_i64_tombstones(mapa)
+    crear ocupados: i64 = activos + tombstones
+    devolver (ocupados * 100) / capacidad
+}
+
+// ==========================================
+// 🔄 REHASH DINÁMICO (sin listas temporales)
+// ==========================================
+
+laburo mapa_i64_redimensionar(mapa: i64, nueva_capacidad: i64): vacio {
+    crear vieja_capacidad: i64 = lista_obtener_i64(mapa, 0)
+    
+    // 1. Agregar nuevos slots vacíos al final
+    crear i: i64 = vieja_capacidad
+    mientras i < nueva_capacidad {
+        lista_agregar_i64(mapa, -999999999999)  // VACIO
+        lista_agregar_i64(mapa, 0)
+        i = i + 1
+    }
+    
+    // 2. Reubicar todos los elementos existentes
+    crear j: i64 = 0
+    mientras j < vieja_capacidad {
+        crear clave_vieja: i64 = lista_obtener_i64(mapa, 4 + j * 2)
+        crear valor_viejo: i64 = lista_obtener_i64(mapa, 4 + j * 2 + 1)
+        
+        // Solo reubicar si no está vacío ni borrado
+        si clave_vieja != -999999999999 {
+            si clave_vieja != -888888888888 {
+                // Calcular nueva posición
+                crear nuevo_indice: i64 = mapa_i64_hash(clave_vieja, nueva_capacidad)
+                crear intento: i64 = nuevo_indice
+                
+                // Buscar slot vacío en la nueva posición
+                mientras 1 == 1 {
+                    crear pos: i64 = 4 + (intento * 2)
+                    crear clave_actual: i64 = lista_obtener_i64(mapa, pos)
+                    
+                    si clave_actual == -999999999999 {
+                        // Encontramos slot vacío, mover aquí
+                        lista_asignar_i64(mapa, pos, clave_vieja)
+                        lista_asignar_i64(mapa, pos + 1, valor_viejo)
+                        
+                        // Limpiar la posición vieja (si es diferente)
+                        si j != intento {
+                            crear pos_vieja: i64 = 4 + (j * 2)
+                            lista_asignar_i64(mapa, pos_vieja, -999999999999)
+                            lista_asignar_i64(mapa, pos_vieja + 1, 0)
+                        }
+                        
+                        romper
+                    }
+                    
+                    intento = (intento + 1) % nueva_capacidad
+                    si intento == nuevo_indice {
+                        romper  // Tabla llena (no debería pasar)
+                    }
+                }
+            }
+        }
+        
+        j = j + 1
+    }
+    
+    // 3. Actualizar metadatos
+    lista_asignar_i64(mapa, 0, nueva_capacidad)
+    lista_asignar_i64(mapa, 2, 0)  // Resetear tombstones
+    lista_asignar_i64(mapa, 3, 0)  // Resetear colisiones
+    
+    devolver nada
+}
+
+// Verificar si necesita rehash y ejecutarlo
+laburo mapa_i64_verificar_rehash(mapa: i64): vacio {
+    crear factor: i64 = mapa_i64_factor_carga(mapa)
+    si factor >= 70 {  // 70% de ocupación
+        crear capacidad_actual: i64 = mapa_i64_capacidad(mapa)
+        mapa_i64_redimensionar(mapa, capacidad_actual * 2)
+    }
+    devolver nada
+}
+
+// ==========================================
+// 📝 OPERACIONES PRINCIPALES
+// ==========================================
+
 laburo mapa_i64_insertar(mapa: i64, clave: i64, valor: i64): vacio {
+    // Verificar rehash ANTES de insertar
+    mapa_i64_verificar_rehash(mapa)
+    
     crear capacidad: i64 = lista_obtener_i64(mapa, 0)
     crear cantidad: i64 = lista_obtener_i64(mapa, 1)
+    crear tombstones: i64 = lista_obtener_i64(mapa, 2)
     
     crear indice: i64 = mapa_i64_hash(clave, capacidad)
     crear intento: i64 = indice
-
+    
     crear encontrado: i64 = 0
-    crear primer_vacio: i64 = -1
-
+    crear primer_borrado: i64 = -1
+    
     mientras encontrado == 0 {
-        crear pos_clave: i64 = 3 + (intento * 2)
+        crear pos_clave: i64 = 4 + (intento * 2)
         crear clave_actual: i64 = lista_obtener_i64(mapa, pos_clave)
-
+        
         si clave_actual == clave {
+            // Ya existe, actualizar valor
             crear pos_valor: i64 = pos_clave + 1
             lista_asignar_i64(mapa, pos_valor, valor)
             encontrado = 1
         } sino {
             si clave_actual == -999999999999 {
-                si primer_vacio == -1 {
-                    primer_vacio = intento
+                // Slot vacío, insertar aquí (o en el primer borrado si existe)
+                si primer_borrado != -1 {
+                    crear pos: i64 = 4 + (primer_borrado * 2)
+                    lista_asignar_i64(mapa, pos, clave)
+                    lista_asignar_i64(mapa, pos + 1, valor)
+                    lista_asignar_i64(mapa, 2, tombstones - 1)  // Reutilizamos tombstone
+                } sino {
+                    lista_asignar_i64(mapa, pos_clave, clave)
+                    crear pos_valor: i64 = pos_clave + 1
+                    lista_asignar_i64(mapa, pos_valor, valor)
                 }
+                lista_asignar_i64(mapa, 1, cantidad + 1)
                 encontrado = 1
             } sino {
+                si clave_actual == -888888888888 {
+                    si primer_borrado == -1 {
+                        primer_borrado = intento
+                    }
+                } sino {
+                    // Colisión real
+                    crear colisiones: i64 = lista_obtener_i64(mapa, 3)
+                    lista_asignar_i64(mapa, 3, colisiones + 1)
+                }
+                
                 intento = (intento + 1) % capacidad
                 si intento == indice {
-                    encontrado = 1
+                    encontrado = 1  // Tabla llena
                 }
             }
         }
     }
-
-    si primer_vacio != -1 {
-        crear pos_clave: i64 = 3 + (primer_vacio * 2)
-        crear pos_valor: i64 = pos_clave + 1
-        lista_asignar_i64(mapa, pos_clave, clave)
-        lista_asignar_i64(mapa, pos_valor, valor)
-        lista_asignar_i64(mapa, 1, cantidad + 1)
-    }
-
+    
     devolver nada
 }
 
@@ -77,23 +225,24 @@ laburo mapa_i64_obtener(mapa: i64, clave: i64): i64 {
     crear capacidad: i64 = lista_obtener_i64(mapa, 0)
     crear indice: i64 = mapa_i64_hash(clave, capacidad)
     crear intento: i64 = indice
-
+    
     mientras 1 == 1 {
-        crear pos_clave: i64 = 3 + (intento * 2)
+        crear pos_clave: i64 = 4 + (intento * 2)
         crear clave_actual: i64 = lista_obtener_i64(mapa, pos_clave)
-
+        
         si clave_actual == clave {
             crear pos_valor: i64 = pos_clave + 1
             devolver lista_obtener_i64(mapa, pos_valor)
         } sino {
             si clave_actual == -999999999999 {
-                devolver 0
+                devolver 0  // No existe
             }
+            // Si es BORRADO (-888888888888), continuar buscando
         }
-
+        
         intento = (intento + 1) % capacidad
         si intento == indice {
-            devolver 0
+            devolver 0  // No existe
         }
     }
     
@@ -104,19 +253,20 @@ laburo mapa_i64_contiene(mapa: i64, clave: i64): i64 {
     crear capacidad: i64 = lista_obtener_i64(mapa, 0)
     crear indice: i64 = mapa_i64_hash(clave, capacidad)
     crear intento: i64 = indice
-
+    
     mientras 1 == 1 {
-        crear pos_clave: i64 = 3 + (intento * 2)
+        crear pos_clave: i64 = 4 + (intento * 2)
         crear clave_actual: i64 = lista_obtener_i64(mapa, pos_clave)
-
+        
         si clave_actual == clave {
             devolver 1
         } sino {
             si clave_actual == -999999999999 {
                 devolver 0
             }
+            // Si es BORRADO, continuar buscando
         }
-
+        
         intento = (intento + 1) % capacidad
         si intento == indice {
             devolver 0
@@ -129,24 +279,27 @@ laburo mapa_i64_contiene(mapa: i64, clave: i64): i64 {
 laburo mapa_i64_eliminar(mapa: i64, clave: i64): vacio {
     crear capacidad: i64 = lista_obtener_i64(mapa, 0)
     crear cantidad: i64 = lista_obtener_i64(mapa, 1)
+    crear tombstones: i64 = lista_obtener_i64(mapa, 2)
     crear indice: i64 = mapa_i64_hash(clave, capacidad)
     crear intento: i64 = indice
-
+    
     mientras 1 == 1 {
-        crear pos_clave: i64 = 3 + (intento * 2)
+        crear pos_clave: i64 = 4 + (intento * 2)
         crear clave_actual: i64 = lista_obtener_i64(mapa, pos_clave)
-
+        
         si clave_actual == clave {
-            lista_asignar_i64(mapa, pos_clave, -999999999999)
+            // Marcar como BORRADO (tombstone)
+            lista_asignar_i64(mapa, pos_clave, -888888888888)
             lista_asignar_i64(mapa, pos_clave + 1, 0)
             lista_asignar_i64(mapa, 1, cantidad - 1)
+            lista_asignar_i64(mapa, 2, tombstones + 1)
             devolver nada
         } sino {
             si clave_actual == -999999999999 {
-                devolver nada
+                devolver nada  // No existe
             }
         }
-
+        
         intento = (intento + 1) % capacidad
         si intento == indice {
             devolver nada
@@ -154,85 +307,120 @@ laburo mapa_i64_eliminar(mapa: i64, clave: i64): vacio {
     }
 }
 
-laburo mapa_i64_tamano(mapa: i64): i64 {
-    devolver lista_obtener_i64(mapa, 1)
-}
+// ==========================================
+// 🧹 MANTENIMIENTO
+// ==========================================
 
-laburo mapa_i64_liberar(mapa: i64): vacio {
-    lista_liberar(mapa)
+laburo mapa_i64_vaciar(mapa: i64): vacio {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear i: i64 = 0
+    mientras i < capacidad {
+        lista_asignar_i64(mapa, 4 + i * 2, -999999999999)
+        lista_asignar_i64(mapa, 4 + i * 2 + 1, 0)
+        i = i + 1
+    }
+    lista_asignar_i64(mapa, 1, 0)
+    lista_asignar_i64(mapa, 2, 0)
+    lista_asignar_i64(mapa, 3, 0)
     devolver nada
 }
 
-// ============================================
-// 🆕 SERIALIZADOR NATIVO (100% Fierro)
-// ============================================
+// ==========================================
+// 🔄 ITERADOR EFICIENTE
+// ==========================================
 
-// ✅ CORREGIDO: Convertimos el texto a handle (i64) una sola vez antes del bucle
-laburo mapa_i64_escape_texto(td_destino: i64, txt: texto): vacio {
-    crear longitud: i64 = longitud_texto(txt)
+laburo mapa_i64_clave_en(mapa: i64, indice_logico: i64): i64 {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear contador: i64 = 0
     crear i: i64 = 0
-    crear td_txt: i64 = td_desde_texto(txt) // Convertir a handle
     
-    mientras i < longitud {
-        crear ch: i64 = td_obtener_char(td_txt, i)
+    mientras i < capacidad {
+        crear clave: i64 = lista_obtener_i64(mapa, 4 + i * 2)
         
-        si ch == 34 {
-            td_agregar(td_destino, "\\\"")
-        } sino {
-            si ch == 92 {
-                td_agregar(td_destino, "\\\\")
-            } sino {
-                si ch == 10 {
-                    td_agregar(td_destino, "\\n")
-                } sino {
-                    si ch == 13 {
-                        td_agregar(td_destino, "\\r")
-                    } sino {
-                        si ch == 9 {
-                            td_agregar(td_destino, "\\t")
-                        } sino {
-                            crear char_str: i64 = td_nuevo()
-                            td_agregar_char(char_str, ch)
-                            crear s: texto = td_como_texto(char_str)
-                            td_agregar(td_destino, s)
-                            td_liberar(char_str)
-                        }
-                    }
+        si clave != -999999999999 {
+            si clave != -888888888888 {
+                si contador == indice_logico {
+                    devolver clave
                 }
+                contador = contador + 1
             }
         }
+        
         i = i + 1
     }
     
-    td_liberar(td_txt) // Liberar el handle al final
+    devolver -999999999999
+}
+
+laburo mapa_i64_valor_en(mapa: i64, indice_logico: i64): i64 {
+    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear contador: i64 = 0
+    crear i: i64 = 0
+    
+    mientras i < capacidad {
+        crear clave: i64 = lista_obtener_i64(mapa, 4 + i * 2)
+        
+        si clave != -999999999999 {
+            si clave != -888888888888 {
+                si contador == indice_logico {
+                    devolver lista_obtener_i64(mapa, 4 + i * 2 + 1)
+                }
+                contador = contador + 1
+            }
+        }
+        
+        i = i + 1
+    }
+    
+    devolver 0
+}
+
+// ==========================================
+// 📊 ESTADÍSTICAS
+// ==========================================
+
+laburo mapa_i64_reporte(mapa: i64): vacio {
+    imprimir_texto("=== Reporte de Mapa I64 ===")
+    imprimir_texto("Capacidad:")
+    imprimir_i64(mapa_i64_capacidad(mapa))
+    imprimir_texto("Elementos activos:")
+    imprimir_i64(mapa_i64_tamano(mapa))
+    imprimir_texto("Tombstones:")
+    imprimir_i64(mapa_i64_tombstones(mapa))
+    imprimir_texto("Colisiones:")
+    imprimir_i64(mapa_i64_colisiones(mapa))
+    imprimir_texto("Factor de carga (%):")
+    imprimir_i64(mapa_i64_factor_carga(mapa))
     devolver nada
 }
 
+// ==========================================
+// 📝 SERIALIZADOR
+// ==========================================
+
 laburo mapa_i64_a_json_en(mapa: i64, td_destino: i64): vacio {
-    crear capacidad: i64 = lista_obtener_i64(mapa, 0)
+    crear cantidad: i64 = mapa_i64_tamano(mapa)
     crear primero: i64 = 1
     
     td_agregar(td_destino, "{")
     
     crear i: i64 = 0
-    mientras i < capacidad {
-        crear clave: i64 = lista_obtener_i64(mapa, 3 + i * 2)
-        crear valor: i64 = lista_obtener_i64(mapa, 3 + i * 2 + 1)
+    mientras i < cantidad {
+        crear clave: i64 = mapa_i64_clave_en(mapa, i)
+        crear valor: i64 = mapa_i64_valor_en(mapa, i)
         
-        si clave != -999999999999 {
-            si primero == 0 {
-                td_agregar(td_destino, ",")
-            }
-            primero = 0
-            
-            crear clave_str: texto = i64_a_texto(clave)
-            td_agregar(td_destino, "\"")
-            td_agregar(td_destino, clave_str)
-            td_agregar(td_destino, "\":")
-            
-            crear valor_str: texto = i64_a_texto(valor)
-            td_agregar(td_destino, valor_str)
+        si primero == 0 {
+            td_agregar(td_destino, ",")
         }
+        primero = 0
+        
+        crear clave_str: texto = i64_a_texto(clave)
+        td_agregar(td_destino, "\"")
+        td_agregar(td_destino, clave_str)
+        td_agregar(td_destino, "\":")
+        
+        crear valor_str: texto = i64_a_texto(valor)
+        td_agregar(td_destino, valor_str)
         
         i = i + 1
     }
