@@ -75,7 +75,7 @@ pub fn registrar_builtins(
     builtin!("mapa_eliminar", "void", ["handle", "i8*"]);
     builtin!("mapa_tamano", "i64", ["handle"]);
 
-    // --- HashMap: puentes de solo lectura para el serializador nativo ---
+    // --- 🆕 HashMap: puentes para serializador nativo ---
     builtin!("mapa_clave_indice", "i64", ["handle", "i64"]);
     builtin!("mapa_valor_tipo", "i64", ["handle", "i8*"]);
     builtin!("ptr_a_texto", "i8*", ["i64"]);

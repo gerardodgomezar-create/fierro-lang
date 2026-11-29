@@ -25,7 +25,7 @@ void lista_agregar_i64(Lista_i64* l, long long val) {
     FIERRO_CHECK(l, "Lista_i64");
     if (l->longitud >= l->capacidad) {
         long long vieja_cap = l->capacidad;
-        l->capacidad *= 2;  // ✅ CORREGIDO: multiplicar por 2 (antes estaba = 2)
+        l->capacidad *= 2;  // ✅ CORREGIDO: multiplicar por 2 (NO asignar 2)
         long long* nuevos = (long long*)realloc(l->datos, sizeof(long long) * l->capacidad);
         if (!nuevos) { fprintf(stderr, "❌ PANIC: realloc falló\n"); exit(1); }
         l->datos = nuevos;
@@ -52,7 +52,6 @@ void lista_asignar_i64(Lista_i64* l, long long idx, long long val) {
     l->datos[idx] = val;
 }
 
-// 🆕 Quitar el último elemento de la lista (esencial para Pila/Stack)
 void lista_quitar_ultimo(Lista_i64* l) {
     FIERRO_CHECK(l, "Lista_i64");
     if (l->longitud > 0) {

@@ -1,0 +1,62 @@
+// prueba_colecciones.fi
+usar "colecciones"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de Colecciones Nativas ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    
+    // 1. Probar PILA
+    imprimir_texto("--- PILA (LIFO) ---")
+    crear mi_pila: i64 = pila_nueva(ctx)
+    pila_apilar(mi_pila, 100)
+    pila_apilar(mi_pila, 200)
+    pila_apilar(mi_pila, 300)
+    
+    imprimir_texto("Tope:")
+    imprimir_i64(pila_tope(mi_pila)) // 300
+    
+    imprimir_texto("Desapilando:")
+    imprimir_i64(pila_desapilar(mi_pila)) // 300
+    imprimir_i64(pila_desapilar(mi_pila)) // 200
+    imprimir_texto("Tamano restante:")
+    imprimir_i64(pila_tamano(mi_pila)) // 1
+    
+    // 2. Probar COLA
+    imprimir_texto("--- COLA (FIFO) ---")
+    crear mi_cola: i64 = cola_nueva(ctx)
+    cola_encolar(mi_cola, 10)
+    cola_encolar(mi_cola, 20)
+    cola_encolar(mi_cola, 30)
+    
+    imprimir_texto("Frente:")
+    imprimir_i64(cola_frente(mi_cola)) // 10
+    
+    imprimir_texto("Desencolando:")
+    imprimir_i64(cola_desencolar(mi_cola)) // 10
+    imprimir_i64(cola_desencolar(mi_cola)) // 20
+    
+    // 3. Probar CONJUNTO
+    imprimir_texto("--- CONJUNTO (Set) ---")
+    crear mi_conjunto: i64 = conjunto_nuevo(ctx)
+    conjunto_agregar(mi_conjunto, 42)
+    conjunto_agregar(mi_conjunto, 42) // Intento de duplicado
+    conjunto_agregar(mi_conjunto, 99)
+    
+    imprimir_texto("Contiene 42?")
+    imprimir_i64(conjunto_contiene(mi_conjunto, 42)) // 1 (Sí)
+    
+    imprimir_texto("Contiene 100?")
+    imprimir_i64(conjunto_contiene(mi_conjunto, 100)) // 0 (No)
+    
+    imprimir_texto("Tamano del conjunto:")
+    imprimir_i64(conjunto_tamano(mi_conjunto)) // 2
+    
+    // 4. LIBERACIÓN MÁGICA
+    imprimir_texto("--- Liberando todo el contexto ---")
+    libera(ctx)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte() // Debe mostrar 0 fugas
+}

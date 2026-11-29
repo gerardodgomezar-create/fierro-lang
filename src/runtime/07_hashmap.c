@@ -131,8 +131,6 @@ long long mapa_obtener_i64(void* mapa_ptr, const char* clave) {
     return 0;
 }
 
-// Devuelve el puntero al texto directamente (i8*), sin crear un td nuevo.
-// Esto elimina la fuga de memoria y simplifica la API.
 const char* mapa_obtener_texto(void* mapa_ptr, const char* clave) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
@@ -195,13 +193,7 @@ long long mapa_tamano(void* mapa_ptr) {
 // ==========================================
 // 🔎 PUENTES DE SOLO LECTURA (Serializador Nativo)
 // ==========================================
-// Estas funciones NO asignan memoria. Solo exponen el contenido
-// del HashMap para que Fierro pueda iterarlo y serializarlo.
-// No dependen de Lista_i64 (evita problemas de orden de inclusión).
-// ==========================================
 
-// Devuelve el puntero (como i64) de la clave en la posición lógica 'indice'.
-// El orden es estable mientras no se modifique el mapa. 0 si fuera de rango.
 long long mapa_clave_indice(void* mapa_ptr, long long indice) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
@@ -218,7 +210,6 @@ long long mapa_clave_indice(void* mapa_ptr, long long indice) {
     return 0;
 }
 
-// Devuelve el tipo del valor de una clave: 0 = i64, 1 = texto, -1 = no existe.
 long long mapa_valor_tipo(void* mapa_ptr, const char* clave) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
@@ -232,7 +223,6 @@ long long mapa_valor_tipo(void* mapa_ptr, const char* clave) {
     return -1;
 }
 
-// Convierte un puntero recibido como i64 de vuelta a texto (i8*). Sin copias.
 const char* ptr_a_texto(long long ptr) {
     if (ptr == 0) return "";
     return (const char*)(intptr_t)ptr;

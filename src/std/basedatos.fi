@@ -1,10 +1,21 @@
 // src/std/basedatos.fi
 // ============================================
-// 🗄️ BASE DE DATOS NATIVA FIERRO (V2)
+// 🗄️ BASE DE DATOS NATIVA FIERRO (V3)
+// ============================================
+// Aprovecha mapa_i64 V3:
+// - Rehash automático (crece al 70% de ocupación)
+// - Tombstones reales (slots borrados se reutilizan)
+// - Iterador eficiente (salta vacíos y tombstones)
+// - Serializador 100% Fierro nativo
 // ============================================
 usar "archivos"
 usar "memoria"
 usar "mapa_i64"
+
+// Estructura del handle DB (Lista i64):
+// [0] = handle del mapa principal (nombre_tabla -> handle de tabla)
+// [1] = i64 dirty flag (0 = limpio, 1 = hay cambios sin guardar)
+// [2] = handle de texto con la ruta del archivo
 
 laburo bd_abrir(ctx: i64, ruta: texto): i64 {
     crear db: i64 = scope_lista_nueva(ctx)
@@ -27,6 +38,7 @@ laburo bd_abrir(ctx: i64, ruta: texto): i64 {
     devolver db
 }
 
+// 🆕 Ahora usa mapa_i64 V3 con rehash automático
 laburo bd_insertar(ctx: i64, db: i64, tabla: texto, id: i64, registro: i64): vacio {
     crear datos: i64 = lista_obtener_i64(db, 0)
     
@@ -34,10 +46,12 @@ laburo bd_insertar(ctx: i64, db: i64, tabla: texto, id: i64, registro: i64): vac
     si mapa_contiene(datos, tabla) {
         tabla_handle = mapa_obtener_i64(datos, tabla)
     } sino {
+        // 🆕 scope_mapa_i64_nuevo crea un mapa_i64 V3 con rehash automático
         tabla_handle = scope_mapa_i64_nuevo(ctx)
         mapa_insertar_i64(datos, tabla, tabla_handle)
     }
     
+    // 🆕 mapa_i64_insertar V3 verifica rehash automáticamente
     mapa_i64_insertar(tabla_handle, id, registro)
     lista_asignar_i64(db, 1, 1)
     
@@ -55,15 +69,25 @@ laburo bd_obtener(db: i64, tabla: texto, id: i64): i64 {
     devolver 0
 }
 
+// 🆕 Ahora usa tombstones reales (no pierde slots)
+laburo bd_eliminar(db: i64, tabla: texto, id: i64): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        mapa_i64_eliminar(tabla_handle, id)
+        lista_asignar_i64(db, 1, 1)
+    }
+    devolver nada
+}
+
 // ============================================
 // 🆕 SERIALIZADOR NATIVO 100% FIERRO
 // ============================================
 
-// ✅ CORREGIDO: Convertimos el texto a handle (i64) una sola vez antes del bucle
 laburo bd_escape_texto(td_destino: i64, txt: texto): vacio {
     crear longitud: i64 = longitud_texto(txt)
     crear i: i64 = 0
-    crear td_txt: i64 = td_desde_texto(txt) // Convertir a handle
+    crear td_txt: i64 = td_desde_texto(txt)
     
     mientras i < longitud {
         crear ch: i64 = td_obtener_char(td_txt, i)
@@ -96,10 +120,11 @@ laburo bd_escape_texto(td_destino: i64, txt: texto): vacio {
         i = i + 1
     }
     
-    td_liberar(td_txt) // Liberar el handle al final
+    td_liberar(td_txt)
     devolver nada
 }
 
+// 🆕 Usa el iterador eficiente de mapa_i64 V3
 laburo bd_registro_a_json_en(ctx: i64, registro: i64, td_destino: i64): vacio {
     crear cant: i64 = mapa_tamano(registro)
     crear primero: i64 = 1
@@ -142,16 +167,18 @@ laburo bd_registro_a_json_en(ctx: i64, registro: i64, td_destino: i64): vacio {
     devolver nada
 }
 
+// 🆕 Usa el iterador eficiente de mapa_i64 V3
 laburo bd_tabla_a_json_en(ctx: i64, tabla: i64, td_destino: i64): vacio {
-    crear capacidad: i64 = lista_obtener_i64(tabla, 0)
+    crear cantidad: i64 = mapa_i64_tamano(tabla)
     crear primero: i64 = 1
     
     td_agregar(td_destino, "{")
     
     crear i: i64 = 0
-    mientras i < capacidad {
-        crear id: i64 = lista_obtener_i64(tabla, 3 + i * 2)
-        crear registro: i64 = lista_obtener_i64(tabla, 3 + i * 2 + 1)
+    mientras i < cantidad {
+        // 🆕 Usamos el iterador eficiente en vez de recorrer toda la capacidad
+        crear id: i64 = mapa_i64_clave_en(tabla, i)
+        crear registro: i64 = mapa_i64_valor_en(tabla, i)
         
         si id != -999999999999 {
             si primero == 0 {
@@ -222,12 +249,19 @@ laburo bd_guardar(ctx: i64, db: i64): vacio {
     devolver nada
 }
 
-laburo bd_eliminar(db: i64, tabla: texto, id: i64): vacio {
+// 🆕 Funciones auxiliares para reportar estado de la BD
+laburo bd_reporte(db: i64): vacio {
+    imprimir_texto("=== Reporte de Base de Datos ===")
     crear datos: i64 = lista_obtener_i64(db, 0)
-    si mapa_contiene(datos, tabla) {
-        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
-        mapa_i64_eliminar(tabla_handle, id)
-        lista_asignar_i64(db, 1, 1)
-    }
+    crear dirty: i64 = lista_obtener_i64(db, 1)
+    crear ruta_td: i64 = lista_obtener_i64(db, 2)
+    crear ruta: texto = td_como_texto(ruta_td)
+    
+    imprimir_texto("Ruta:")
+    imprimir_texto(ruta)
+    imprimir_texto("Tablas:")
+    imprimir_i64(mapa_tamano(datos))
+    imprimir_texto("Dirty:")
+    imprimir_i64(dirty)
     devolver nada
 }
