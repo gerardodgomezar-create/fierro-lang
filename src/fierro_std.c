@@ -1,10 +1,6 @@
 // ==========================================
 // 🔥 FIERRO LANG — RUNTIME ESTÁNDAR C (Unity Build)
 // ==========================================
-// Este archivo actúa como punto de entrada único.
-// Los módulos en src/runtime/ se incluyen aquí en orden.
-// ==========================================
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -23,10 +19,6 @@
 // ==========================================
 // 🛡️ CENTINELA FIERRO — Definiciones globales
 // ==========================================
-// Estas definiciones deben estar ANTES de incluir los módulos,
-// porque todos los módulos las usan.
-// ==========================================
-
 #define FIERRO_TAG_VIVO     0xF1E77001ULL
 #define FIERRO_TAG_LIBERADO 0xDEADBEEFULL
 
@@ -63,10 +55,6 @@ static int _reporte_memoria_ejecutado = 0;
 // ==========================================
 // 📦 INCLUSIÓN DE MÓDULOS
 // ==========================================
-// El orden importa: los módulos que definen tipos/funciones
-// base deben ir primero.
-// ==========================================
-
 #include "runtime/01__texto_temporal_ring_buffer_de_32_slots.c"
 #include "runtime/02_salida_y_entrada.c"
 #include "runtime/03_manejo_de_archivos.c"

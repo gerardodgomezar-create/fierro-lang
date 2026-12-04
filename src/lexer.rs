@@ -9,6 +9,8 @@ pub enum Token {
     Laburo, Externo, Si, Sino, Mientras, Desde, Hasta, Decime, Devolver, Crear, Usar, Estructura,
     Intentar, Atrapar, Lanzar, Quizas, Nada, Segun, Flecha, Otro,
     Para, Cada, En, LaburoAnonimo, Probar, Afirmar,
+    // 🆕 Control de flujo de bucles
+    Romper, Continuar,
     TipoI32, TipoI64, TipoU64, TipoF32, TipoF64, TipoTexto, TipoVacio,
     Identificador(String), NumeroEntero(i64), NumeroFlotante(f64), TextoLiteral(String),
     Asignar, IgualIgual, Diferente, MayorQue, MenorQue, MayorIgualQue, MenorIgualQue,
@@ -112,6 +114,8 @@ impl Lexer {
                 "quizas" => Token::Quizas, "nada" => Token::Nada, "segun" => Token::Segun, "otro" => Token::Otro,
                 "para" => Token::Para, "cada" => Token::Cada, "en" => Token::En, "laburo_anonimo" => Token::LaburoAnonimo,
                 "probar" => Token::Probar, "afirmar" => Token::Afirmar,
+                // 🆕 Control de flujo de bucles
+                "romper" => Token::Romper, "continuar" => Token::Continuar,
                 "i32" => Token::TipoI32, "i64" => Token::TipoI64, "u64" => Token::TipoU64,
                 "f32" => Token::TipoF32, "f64" => Token::TipoF64, "texto" => Token::TipoTexto, "vacio" => Token::TipoVacio,
                 _ => Token::Identificador(id),

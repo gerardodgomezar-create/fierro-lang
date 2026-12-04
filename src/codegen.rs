@@ -22,13 +22,15 @@ pub struct GeneradorCodigoLLVM {
     contador_anonimo: usize,
     canary_var: Option<String>,
     declaradas: HashSet<String>,
+    // 🆕 Stack de bucles activos: (label_condicion, label_continuar, label_fin)
+    loop_stack: Vec<(String, String, String)>,
 }
 
 impl GeneradorCodigoLLVM {
     pub fn nuevo() -> Self {
         let mut extern_retornos = HashMap::new();
         let mut extern_parametros = HashMap::new();
-        
+
         // 🎯 REFACTORIZADO: UNA SOLA LLAMADA delega todo a builtins.rs
         builtins::registrar_builtins(&mut extern_retornos, &mut extern_parametros);
 
@@ -49,6 +51,7 @@ impl GeneradorCodigoLLVM {
             contador_anonimo: 0,
             canary_var: None,
             declaradas: HashSet::new(),
+            loop_stack: Vec::new(),
         }
     }
 
@@ -62,14 +65,14 @@ impl GeneradorCodigoLLVM {
             return;
         }
         self.declaradas.insert(nombre.to_string());
-        
+
         // 🆕 Los handles son punteros en C: "handle" → "i8*"
         let ret_llvm = builtins::tipo_llvm_real(ret);
         let params_llvm: Vec<String> = params
             .iter()
             .map(|p| builtins::tipo_llvm_real(p))
             .collect();
-        
+
         buffer.push_str(&format!("declare {} @{}({})\n", ret_llvm, nombre, params_llvm.join(", ")));
     }
 
@@ -100,6 +103,8 @@ impl GeneradorCodigoLLVM {
         if stmts.is_empty() { return false; }
         match stmts.last().unwrap() {
             StmtAST::Devolver(_) | StmtAST::Lanzar(_) => true,
+            // 🆕 Romper y continuar también cierran el flujo
+            StmtAST::Romper | StmtAST::Continuar => true,
             StmtAST::Si { entonces, sino, .. } => {
                 let ent_cerrado = Self::es_bloque_cerrado(entonces);
                 let sino_cerrado = sino.as_ref().map_or(false, |s| Self::es_bloque_cerrado(s));
@@ -341,9 +346,11 @@ impl GeneradorCodigoLLVM {
                 _ => {}
             }
         }
+
         buffer_externs.push_str("\n");
 
         let mut buffer_cuerpo = String::new();
+
         for func in &programa.funciones {
             if let StmtAST::Funcion { nombre, parametros, cuerpo, tipo_retorno } = func {
                 let nombre_llvm = if nombre == "inicio" { "main" } else { nombre };
@@ -354,6 +361,7 @@ impl GeneradorCodigoLLVM {
                 self.variables_tipos.clear();
                 self.buffer.clear();
                 self.try_stack.clear();
+                self.loop_stack.clear();
                 self.canary_var = None;
 
                 if nombre_llvm == "main" {
@@ -365,6 +373,7 @@ impl GeneradorCodigoLLVM {
                     let llvm_type = Self::tipo_a_llvm_param(param_type);
                     let arg_name = format!("%arg{}", i);
                     args_ir.push(format!("{} {}", llvm_type, arg_name));
+
                     if matches!(param_type, TipoDato::Personalizado(_) | TipoDato::ArregloFijo(_, _)) {
                         self.variables_locales.insert(param_name.clone(), arg_name);
                         self.variables_tipos.insert(param_name.clone(), param_type.clone());
@@ -378,6 +387,7 @@ impl GeneradorCodigoLLVM {
                 }
 
                 self.generar_canary_prologue();
+
                 buffer_cuerpo.push_str(&format!("define {} @{}({}) {{\nentry:\n", ret, nombre_llvm, args_ir.join(", ")));
 
                 for stmt in cuerpo { self.compilar_stmt(stmt); }
@@ -385,7 +395,7 @@ impl GeneradorCodigoLLVM {
                 buffer_cuerpo.push_str(&self.buffer);
 
                 let ultima = self.buffer.lines().last().unwrap_or("");
-                if !ultima.trim().starts_with("ret ") && !ultima.trim().starts_with("unreachable") {
+                if !ultima.trim().starts_with("ret ") && !ultima.trim().starts_with("unreachable") && !ultima.trim().starts_with("br label") {
                     self.generar_canary_epilogue();
                     if ret == "void" {
                         buffer_cuerpo.push_str("  ret void\n");
@@ -399,6 +409,7 @@ impl GeneradorCodigoLLVM {
                         buffer_cuerpo.push_str(&format!("  ret {} 0\n", ret));
                     }
                 }
+
                 buffer_cuerpo.push_str("}\n\n");
             }
         }
@@ -418,14 +429,17 @@ impl GeneradorCodigoLLVM {
                     if let Some(val) = valor { let _ = self.compilar_expr(val); }
                     return;
                 }
+
                 let mut tipo_llvm = Self::tipo_a_llvm(tipo);
                 if matches!(tipo, TipoDato::Vacio) {
                     if let Some(ExprAST::LaburoAnonimo { .. }) = valor { tipo_llvm = "i8*".to_string(); }
                 }
+
                 let ptr = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = alloca {}, align 8\n", ptr, tipo_llvm));
                 self.variables_locales.insert(nombre.clone(), ptr.clone());
                 self.variables_tipos.insert(nombre.clone(), tipo.clone());
+
                 if let Some(val) = valor {
                     if let ExprAST::Nada = val {
                         self.buffer.push_str(&format!("  store {} zeroinitializer, {}* {}\n", tipo_llvm, tipo_llvm, ptr));
@@ -529,18 +543,21 @@ impl GeneradorCodigoLLVM {
                 let lbl_fin = format!("fin_{}", id);
                 self.try_stack.push(lbl_atrapar.clone());
                 self.buffer.push_str("  store i1 false, i1* @__fierro_err\n");
+
                 let mut bloque_cerrado = false;
                 for (idx, s) in cuerpo.iter().enumerate() {
                     self.compilar_stmt(s);
-                    if matches!(s, StmtAST::Lanzar(_) | StmtAST::Devolver(_)) { bloque_cerrado = true; break; }
+                    if matches!(s, StmtAST::Lanzar(_) | StmtAST::Devolver(_) | StmtAST::Romper | StmtAST::Continuar) { bloque_cerrado = true; break; }
                     let lbl_continuar = format!("intentar_cont_{}_{}", id, idx);
                     let flag = self.nuevo_temp();
                     self.buffer.push_str(&format!("  {} = load i1, i1* @__fierro_err\n", flag));
                     self.buffer.push_str(&format!("  br i1 {}, label %{}, label %{}\n", flag, lbl_atrapar, lbl_continuar));
                     self.buffer.push_str(&format!("{}:\n", lbl_continuar));
                 }
+
                 self.try_stack.pop();
                 if !bloque_cerrado { self.buffer.push_str(&format!("  br label %{}\n", lbl_fin)); }
+
                 self.buffer.push_str(&format!("{}:\n", lbl_atrapar));
                 for s in atrapador { self.compilar_stmt(s); }
                 self.buffer.push_str(&format!("  br label %{}\n{}:\n", lbl_fin, lbl_fin));
@@ -558,20 +575,35 @@ impl GeneradorCodigoLLVM {
                     self.buffer.push_str(&format!("  ret {} 0\n", self.tipo_retorno_actual));
                 }
             }
+            // 🆕 Romper: saltar al final del bucle más interno
+            StmtAST::Romper => {
+                if let Some((_, _, lf)) = self.loop_stack.last() {
+                    self.buffer.push_str(&format!("  br label %{}\n", lf));
+                }
+            }
+            // 🆕 Continuar: saltar al label de continuación del bucle más interno
+            StmtAST::Continuar => {
+                if let Some((_, lcont, _)) = self.loop_stack.last() {
+                    self.buffer.push_str(&format!("  br label %{}\n", lcont));
+                }
+            }
             StmtAST::Segun { valor, casos, default } => {
                 let id = self.contador_temp + 1;
                 self.contador_temp += 20;
                 let lbl_fin = format!("segun_fin_{}", id);
                 let val_str = self.compilar_expr(valor);
                 let es_opc = self.es_opcional(valor);
+
                 if es_opc {
                     let flag = self.nuevo_temp();
                     let inner = self.nuevo_temp();
                     self.buffer.push_str(&format!("  {} = extractvalue {{ i1, i64 }} {}, 0\n", flag, val_str));
                     self.buffer.push_str(&format!("  {} = extractvalue {{ i1, i64 }} {}, 1\n", inner, val_str));
+
                     let lbl_nada = format!("segun_nada_{}", id);
                     let lbl_alguno = format!("segun_alguno_{}", id);
                     self.buffer.push_str(&format!("  br i1 {}, label %{}, label %{}\n", flag, lbl_alguno, lbl_nada));
+
                     self.buffer.push_str(&format!("{}:\n", lbl_nada));
                     let mut caso_nada_cerrado = false;
                     let mut caso_nada_encontrado = false;
@@ -590,6 +622,7 @@ impl GeneradorCodigoLLVM {
                         }
                     }
                     if !caso_nada_cerrado { self.buffer.push_str(&format!("  br label %{}\n", lbl_fin)); }
+
                     self.buffer.push_str(&format!("{}:\n", lbl_alguno));
                     let mut caso_alguno_cerrado = false;
                     let mut caso_alguno_encontrado = false;
@@ -618,14 +651,17 @@ impl GeneradorCodigoLLVM {
                 } else {
                     let lbl_default = if default.is_some() { format!("segun_def_{}", id) } else { lbl_fin.clone() };
                     let mut etiquetas_casos = Vec::new();
+
                     if casos.is_empty() {
                         self.buffer.push_str(&format!("  br label %{}\n", lbl_default));
                     } else {
                         let primer_check = format!("check_lit_{}_0", id);
                         self.buffer.push_str(&format!("  br label %{}\n", primer_check));
+
                         for (i, (patron, _)) in casos.iter().enumerate() {
                             let lbl_match = format!("segun_match_{}_{}", id, i);
                             let lbl_next = if i + 1 < casos.len() { format!("check_lit_{}_{}", id, i + 1) } else { lbl_default.clone() };
+
                             self.buffer.push_str(&format!("check_lit_{}_{}:\n", id, i));
                             let lit_val = self.compilar_expr(patron);
                             let cmp = self.nuevo_temp();
@@ -634,9 +670,11 @@ impl GeneradorCodigoLLVM {
                             etiquetas_casos.push(lbl_match);
                         }
                     }
+
                     self.buffer.push_str(&format!("{}:\n", lbl_default));
                     if let Some((_, ref body)) = default { for s in body { self.compilar_stmt(s); } }
                     self.buffer.push_str(&format!("  br label %{}\n", lbl_fin));
+
                     for (i, (_, body)) in casos.iter().enumerate() {
                         if let Some(lbl) = etiquetas_casos.get(i) {
                             self.buffer.push_str(&format!("{}:\n", lbl));
@@ -645,6 +683,7 @@ impl GeneradorCodigoLLVM {
                         }
                     }
                 }
+
                 self.buffer.push_str(&format!("{}:\n", lbl_fin));
             }
             StmtAST::ParaCada { variable, iterable, cuerpo } => {
@@ -653,28 +692,37 @@ impl GeneradorCodigoLLVM {
                 let lbl_cond = format!("pc_cond_{}", id);
                 let lbl_cuerpo = format!("pc_cuerpo_{}", id);
                 let lbl_fin = format!("pc_fin_{}", id);
+                let lbl_inc = format!("pc_inc_{}", id);
+
                 let iter_raw = self.compilar_expr(iterable);
                 let tipo_iter = self.inferir_tipo_expr(iterable);
                 let llvm_iter = Self::tipo_a_llvm_param(&tipo_iter);
                 let iter_ptr = self.convertir_valor(&iter_raw, &llvm_iter, "i8*");
+
                 let ptr_var = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = alloca i8*, align 8\n", ptr_var));
                 self.buffer.push_str(&format!("  store i8* {}, i8** {}\n", iter_ptr, ptr_var));
+
                 let iter_load = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i8*, i8** {}\n", iter_load, ptr_var));
+
                 let len_ptr = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = alloca i64, align 8\n", len_ptr));
                 let len_load = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = call i64 @lista_longitud_i64(i8* {})\n", len_load, iter_load));
                 self.buffer.push_str(&format!("  store i64 {}, i64* {}\n", len_load, len_ptr));
+
                 let counter_ptr = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = alloca i64, align 8\n", counter_ptr));
                 self.buffer.push_str(&format!("  store i64 0, i64* {}\n", counter_ptr));
+
                 let user_ptr = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = alloca i64, align 8\n", user_ptr));
                 self.variables_locales.insert(variable.clone(), user_ptr.clone());
                 self.variables_tipos.insert(variable.clone(), TipoDato::I64);
+
                 self.buffer.push_str(&format!("  br label %{}\n{}:\n", lbl_cond, lbl_cond));
+
                 let i_val = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i64, i64* {}\n", i_val, counter_ptr));
                 let len_val = self.nuevo_temp();
@@ -682,6 +730,7 @@ impl GeneradorCodigoLLVM {
                 let cmp = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = icmp slt i64 {}, {}\n", cmp, i_val, len_val));
                 self.buffer.push_str(&format!("  br i1 {}, label %{}, label %{}\n{}:\n", cmp, lbl_cuerpo, lbl_fin, lbl_cuerpo));
+
                 let i_val2 = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i64, i64* {}\n", i_val2, counter_ptr));
                 let iter_load2 = self.nuevo_temp();
@@ -689,7 +738,15 @@ impl GeneradorCodigoLLVM {
                 let obtained = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = call i64 @lista_obtener_i64(i8* {}, i64 {})\n", obtained, iter_load2, i_val2));
                 self.buffer.push_str(&format!("  store i64 {}, i64* {}\n", obtained, user_ptr));
+
+                // 🆕 Push al stack de bucles (continuar salta al incremento)
+                self.loop_stack.push((lbl_cond.clone(), lbl_inc.clone(), lbl_fin.clone()));
                 for s in cuerpo { self.compilar_stmt(s); }
+                self.loop_stack.pop();
+
+                self.buffer.push_str(&format!("  br label %{}\n", lbl_inc));
+                self.buffer.push_str(&format!("{}:\n", lbl_inc));
+
                 let i_val3 = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i64, i64* {}\n", i_val3, counter_ptr));
                 let i_inc = self.nuevo_temp();
@@ -715,7 +772,10 @@ impl GeneradorCodigoLLVM {
                 let cond = self.compilar_expr(condicion);
                 let tb = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = icmp ne i64 {}, 0\n  br i1 {}, label %{}, label %{}\n{}:\n", tb, cond, tb, lb, lf, lb));
+                // 🆕 Push al stack de bucles (continuar salta a la condición)
+                self.loop_stack.push((lc.clone(), lc.clone(), lf.clone()));
                 for s in cuerpo { self.compilar_stmt(s); }
+                self.loop_stack.pop();
                 self.buffer.push_str(&format!("  br label %{}\n{}:\n", lc, lf));
             }
             StmtAST::DesdeHasta { variable, inicio, fin, cuerpo } => {
@@ -723,18 +783,31 @@ impl GeneradorCodigoLLVM {
                 self.buffer.push_str(&format!("  {} = alloca i64, align 8\n", ptr));
                 self.variables_locales.insert(variable.clone(), ptr.clone());
                 self.variables_tipos.insert(variable.clone(), TipoDato::I64);
+
                 let vi = self.compilar_expr(inicio);
                 self.buffer.push_str(&format!("  store i64 {}, i64* {}\n", vi, ptr));
+
                 let id = self.contador_temp + 1;
                 self.contador_temp += 4;
                 let (lc, lb, lf) = (format!("d_cond_{}", id), format!("d_cuerpo_{}", id), format!("d_fin_{}", id));
+                let linc = format!("d_inc_{}", id);
+
                 self.buffer.push_str(&format!("  br label %{}\n{}:\n", lc, lc));
+
                 let vl = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i64, i64* {}\n", vl, ptr));
                 let vf = self.compilar_expr(fin);
                 let tb = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = icmp sle i64 {}, {}\n  br i1 {}, label %{}, label %{}\n{}:\n", tb, vl, vf, tb, lb, lf, lb));
+
+                // 🆕 Push al stack de bucles (continuar salta al incremento)
+                self.loop_stack.push((lc.clone(), linc.clone(), lf.clone()));
                 for s in cuerpo { self.compilar_stmt(s); }
+                self.loop_stack.pop();
+
+                self.buffer.push_str(&format!("  br label %{}\n", linc));
+                self.buffer.push_str(&format!("{}:\n", linc));
+
                 let vl2 = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = load i64, i64* {}\n", vl2, ptr));
                 let vi2 = self.nuevo_temp();
@@ -745,17 +818,21 @@ impl GeneradorCodigoLLVM {
                 let id = self.contador_temp + 1;
                 self.contador_temp += 3;
                 let (le, ls, lf) = (format!("s_ent_{}", id), format!("s_sino_{}", id), format!("s_fin_{}", id));
+
                 let cond = self.compilar_expr(condicion);
                 let tb = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = icmp ne i64 {}, 0\n", tb, cond));
+
                 if sino.is_some() {
                     self.buffer.push_str(&format!("  br i1 {}, label %{}, label %{}\n{}:\n", tb, le, ls, le));
                 } else {
                     self.buffer.push_str(&format!("  br i1 {}, label %{}, label %{}\n{}:\n", tb, le, lf, le));
                 }
+
                 for s in entonces { self.compilar_stmt(s); }
                 let ent_cerrado = Self::es_bloque_cerrado(entonces);
                 if !ent_cerrado { self.buffer.push_str(&format!("  br label %{}\n", lf)); }
+
                 if let Some(cs) = sino {
                     self.buffer.push_str(&format!("{}:\n", ls));
                     for s in cs { self.compilar_stmt(s); }
@@ -849,6 +926,7 @@ impl GeneradorCodigoLLVM {
                 let float_tipo = if es_f32 && !matches!(tipo_izq, TipoDato::F64) && !matches!(tipo_der, TipoDato::F64) { "float" } else { "double" };
                 let es_texto = matches!(tipo_izq, TipoDato::Texto) || matches!(tipo_der, TipoDato::Texto);
                 let tipo_cmp = if es_texto { "i8*" } else { "i64" };
+
                 match op.as_str() {
                     "+" => {
                         if es_float { self.buffer.push_str(&format!("  {} = fadd {} {}, {}\n", t, float_tipo, vi, vd)); }
@@ -964,12 +1042,14 @@ impl GeneradorCodigoLLVM {
                         }
                     }
                 }
+
                 let mut args_ir = Vec::new();
                 let arg_types_esperados = self.extern_parametros.get(nombre).cloned().unwrap_or_default();
                 for (i, arg) in argumentos.iter().enumerate() {
                     let v_eval = self.compilar_expr(arg);
                     let tipo_arg = self.inferir_tipo_expr(arg);
                     let llvm_type = Self::tipo_a_llvm_param(&tipo_arg);
+
                     if matches!(tipo_arg, TipoDato::ArregloFijo(_, _)) {
                         args_ir.push(format!("{} {}", llvm_type, v_eval));
                     } else {
@@ -985,24 +1065,30 @@ impl GeneradorCodigoLLVM {
                         }
                     }
                 }
+
                 let t_ret = self.extern_retornos.get(nombre).cloned().unwrap_or_else(|| "i64".to_string());
                 let t_ret_llvm = builtins::tipo_llvm_real(&t_ret);
+
                 if t_ret_llvm == "void" {
                     self.buffer.push_str(&format!("  call void @{}({})\n", nombre, args_ir.join(", ")));
                     return "0".to_string();
                 }
+
                 let t = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = call {} @{}({})\n", t, t_ret_llvm, nombre, args_ir.join(", ")));
+
                 if t_ret_llvm == "i32" {
                     let te = self.nuevo_temp();
                     self.buffer.push_str(&format!("  {} = zext i32 {} to i64\n", te, t));
                     return te;
                 }
+
                 if t_ret == "handle" {
                     let te = self.nuevo_temp();
                     self.buffer.push_str(&format!("  {} = ptrtoint i8* {} to i64\n", te, t));
                     return te;
                 }
+
                 t
             }
             ExprAST::Nada => {
@@ -1039,10 +1125,12 @@ impl GeneradorCodigoLLVM {
                         }
                     }
                 }
+
                 let obj_raw = self.compilar_expr(objeto);
                 let tipo_obj = self.inferir_tipo_expr(objeto);
                 let llvm_obj = Self::tipo_a_llvm_param(&tipo_obj);
                 let obj_ptr = self.convertir_valor(&obj_raw, &llvm_obj, "i8*");
+
                 let idx = self.compilar_expr(indice);
                 let res = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = call i64 @lista_obtener_i64(i8* {}, i64 {})\n", res, obj_ptr, idx));
@@ -1051,6 +1139,7 @@ impl GeneradorCodigoLLVM {
             ExprAST::LaburoAnonimo { parametros, tipo_retorno, cuerpo } => {
                 let nombre_anonimo = format!("anon_{}", self.contador_anonimo);
                 self.contador_anonimo += 1;
+
                 let ret = Self::tipo_a_llvm(tipo_retorno);
                 let mut args_ir = Vec::new();
                 let mut arg_types = Vec::new();
@@ -1059,16 +1148,19 @@ impl GeneradorCodigoLLVM {
                     args_ir.push(format!("{} %arg{}", llvm_type, i));
                     arg_types.push(llvm_type);
                 }
+
                 let buffer_guardado = self.buffer.clone();
                 let variables_guardadas = self.variables_locales.clone();
                 let tipos_guardados = self.variables_tipos.clone();
                 let retorno_guardado = self.tipo_retorno_actual.clone();
                 let retorno_ast_guardado = self.tipo_retorno_ast.clone();
+
                 self.buffer.clear();
                 self.variables_locales.clear();
                 self.variables_tipos.clear();
                 self.tipo_retorno_actual = ret.clone();
                 self.tipo_retorno_ast = Some(tipo_retorno.clone());
+
                 for (i, (param_name, param_type)) in parametros.iter().enumerate() {
                     let llvm_type = Self::tipo_a_llvm_param(param_type);
                     let arg_name = format!("%arg{}", i);
@@ -1083,19 +1175,24 @@ impl GeneradorCodigoLLVM {
                         self.variables_tipos.insert(param_name.clone(), param_type.clone());
                     }
                 }
+
                 for stmt in cuerpo { self.compilar_stmt(stmt); }
+
                 let ultima = self.buffer.lines().last().unwrap_or("");
                 if !ultima.trim().starts_with("ret ") {
                     if ret == "void" { self.buffer.push_str("  ret void\n"); }
                     else if ret == "i8*" { self.buffer.push_str("  ret i8* null\n"); }
                     else { self.buffer.push_str(&format!("  ret {} 0\n", ret)); }
                 }
+
                 self.constantes_globales.push_str(&format!("define {} @{}({}) {{\nentry:\n{}\n}}\n\n", ret, nombre_anonimo, args_ir.join(", "), self.buffer));
+
                 self.buffer = buffer_guardado;
                 self.variables_locales = variables_guardadas;
                 self.variables_tipos = tipos_guardados;
                 self.tipo_retorno_actual = retorno_guardado;
                 self.tipo_retorno_ast = retorno_ast_guardado;
+
                 let fn_type_str = format!("{} ({})", ret, arg_types.join(", "));
                 let casted_fn = self.nuevo_temp();
                 self.buffer.push_str(&format!("  {} = bitcast {}* @{} to i8*\n", casted_fn, fn_type_str, nombre_anonimo));

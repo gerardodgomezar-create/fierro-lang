@@ -1,0 +1,51 @@
+// prueba_texto.fi
+// ============================================
+// 🧪 PRUEBA DEL MÓDULO ESTÁNDAR: TEXTO
+// ============================================
+
+usar "texto"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba del módulo texto ===")
+    
+    crear saludo: texto = "hola mundo fierro"
+    imprimir_texto("Original: ")
+    imprimir_texto(saludo)
+    
+    crear mayus: texto = texto_mayusculas(saludo)
+    imprimir_texto("Mayúsculas: ")
+    imprimir_texto(mayus)
+    
+    crear minus: texto = texto_minusculas("HOLA FIERRO")
+    imprimir_texto("Minúsculas: ")
+    imprimir_texto(minus)
+    
+    crear longitud: i64 = texto_longitud(saludo)
+    imprimir_texto("Longitud: ")
+    imprimir_i64(longitud)
+    
+    crear vacio1: i64 = texto_vacio(saludo)
+    crear vacio2: i64 = texto_vacio("")
+    imprimir_texto("¿'hola mundo fierro' está vacío?")
+    imprimir_i64(vacio1)
+    imprimir_texto("¿'' está vacío?")
+    imprimir_i64(vacio2)
+    
+    crear concat: texto = texto_concatenar("hola ", "mundo")
+    imprimir_texto("Concatenado: ")
+    imprimir_texto(concat)
+    
+    crear contiene1: i64 = texto_contiene(saludo, "mundo")
+    crear contiene2: i64 = texto_contiene(saludo, "python")
+    imprimir_texto("¿Contiene 'mundo'?")
+    imprimir_i64(contiene1)
+    imprimir_texto("¿Contiene 'python'?")
+    imprimir_i64(contiene2)
+    
+    crear invertido: texto = texto_invertir(saludo)
+    imprimir_texto("Invertido: ")
+    imprimir_texto(invertido)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

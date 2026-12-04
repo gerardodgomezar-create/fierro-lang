@@ -131,6 +131,9 @@ pub enum StmtAST {
         cuerpo: Vec<StmtAST>,
     },
     Afirmar(ExprAST),
+    // 🆕 Control de flujo de bucles
+    Romper,
+    Continuar,
 }
 
 #[derive(Debug, Clone)]

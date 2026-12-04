@@ -1,0 +1,20 @@
+// Benchmark 5: Parseo JSON
+laburo inicio(): vacio {
+    crear inicio: i64 = tiempo_unix()
+    crear json_texto: texto = "{\"nombre\":\"Fierro\",\"version\":1,\"lenguaje\":\"espanol\",\"numeros\":[1,2,3,4,5],\"objeto\":{\"clave\":\"valor\"}}"
+    crear i: i64 = 0
+    // 🆕 CORRECCIÓN: suma debe ser f64 porque json_a_numero devuelve double
+    crear suma: f64 = 0.0
+    mientras i < 10000 {
+        crear j: i64 = json_parse(json_texto)
+        crear version: i64 = json_obtener(j, "version")
+        suma = suma + json_a_numero(version)
+        json_liberar(j)
+        i = i + 1
+    }
+    crear fin: i64 = tiempo_unix()
+    imprimir_texto("JSON suma:")
+    imprimir_f64(suma)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin - inicio) * 1000)
+}

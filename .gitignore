@@ -1,19 +1,38 @@
-# Compilados de Rust
-target/
+cat > .gitignore << 'EOF'
+# Compilación
+/target/
+**/*.o
+**/*.out
 
-# Objetos y ejecutables de C
-*.o
-*.exe
-*.out
-97_fedit
-94_demo_crypto
-fierro-lang
+# Binarios de prueba (sin extensión)
+bench_*
+prueba_*
+test_*
+!*.fi
+!*.py
+!*.sh
 
-# Archivos temporales y de sistema
+# Datos de prueba generados
+test_db.json
+test_bd_nativo.json
+test_io.txt
+
+# Editores
+*~
+*.swp
+*.swo
 .vscode/
 .idea/
-Thumbs.db
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
 
 # Logs
 *.log
+EOF

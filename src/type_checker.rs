@@ -13,6 +13,8 @@ pub struct TypeChecker {
     tipo_retorno_actual: Option<TipoDato>,
     funcion_actual: Option<String>,
     errores: Vec<String>,
+    // 🆕 Contador de profundidad de bucles (para validar romper/continuar)
+    profundidad_loop: usize,
 }
 
 impl TypeChecker {
@@ -26,7 +28,6 @@ impl TypeChecker {
         for (nombre, ret) in &retornos_str {
             builtins_retorno_final.insert(nombre.clone(), crate::builtins::llvm_a_tipo_dato(ret));
         }
-
         let mut builtins_params_final: HashMap<String, Vec<TipoDato>> = HashMap::new();
         for (nombre, params) in &params_str {
             let params_tipo: Vec<TipoDato> = params.iter()
@@ -34,7 +35,6 @@ impl TypeChecker {
                 .collect();
             builtins_params_final.insert(nombre.clone(), params_tipo);
         }
-
         TypeChecker {
             scopes: Vec::new(),
             funciones: HashMap::new(),
@@ -44,6 +44,7 @@ impl TypeChecker {
             tipo_retorno_actual: None,
             funcion_actual: None,
             errores: Vec::new(),
+            profundidad_loop: 0,
         }
     }
 
@@ -80,6 +81,8 @@ impl TypeChecker {
         if stmts.is_empty() { return false; }
         match stmts.last().unwrap() {
             StmtAST::Devolver(_) | StmtAST::Lanzar(_) => true,
+            // 🆕 Romper y continuar también cierran el flujo
+            StmtAST::Romper | StmtAST::Continuar => true,
             StmtAST::Si { entonces, sino, .. } => {
                 let ent = Self::es_bloque_cerrado(entonces);
                 let sin = sino.as_ref().map_or(false, |s| Self::es_bloque_cerrado(s));
@@ -122,6 +125,8 @@ impl TypeChecker {
                 self.tipo_retorno_actual = Some(tipo_retorno.clone());
                 self.scopes.clear();
                 self.push_scope();
+                self.profundidad_loop = 0;
+
                 let mut vistos: HashMap<String, usize> = HashMap::new();
                 for (param_name, param_type) in parametros {
                     if let Some(prev_idx) = vistos.get(param_name) {
@@ -131,15 +136,19 @@ impl TypeChecker {
                         self.declarar_variable(param_name, param_type.clone());
                     }
                 }
+
                 for stmt in cuerpo { self.verificar_stmt(stmt); }
+
                 if !matches!(tipo_retorno, TipoDato::Vacio) {
                     if !Self::es_bloque_cerrado(cuerpo) {
                         self.agregar_error(format!("La función '{}' debe devolver un valor en todas sus rutas (retorna '{}')", nombre, self.nombre_tipo(tipo_retorno)));
                     }
                 }
+
                 self.scopes.clear();
                 self.funcion_actual = None;
                 self.tipo_retorno_actual = None;
+                self.profundidad_loop = 0;
             }
         }
 
@@ -254,7 +263,9 @@ impl TypeChecker {
                     self.agregar_error(format!("Condición del 'mientras' debe ser numérica, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
                 }
                 self.push_scope();
+                self.profundidad_loop += 1;
                 for s in cuerpo { self.verificar_stmt(s); }
+                self.profundidad_loop -= 1;
                 self.pop_scope();
             }
             StmtAST::DesdeHasta { variable, inicio, fin, cuerpo } => {
@@ -268,7 +279,9 @@ impl TypeChecker {
                 }
                 self.push_scope();
                 self.declarar_variable(variable, TipoDato::I64);
+                self.profundidad_loop += 1;
                 for s in cuerpo { self.verificar_stmt(s); }
+                self.profundidad_loop -= 1;
                 self.pop_scope();
             }
             StmtAST::Segun { valor, casos, default } => {
@@ -296,7 +309,9 @@ impl TypeChecker {
                 };
                 self.push_scope();
                 self.declarar_variable(variable, tipo_elem);
+                self.profundidad_loop += 1;
                 for s in cuerpo { self.verificar_stmt(s); }
+                self.profundidad_loop -= 1;
                 self.pop_scope();
             }
             StmtAST::Intentar { cuerpo, atrapador } => {
@@ -318,6 +333,17 @@ impl TypeChecker {
                 let tipo_cond = self.inferir_tipo_expr(cond);
                 if !self.es_numerico(&tipo_cond) {
                     self.agregar_error(format!("Condición de 'afirmar' debe ser numérica, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
+                }
+            }
+            // 🆕 Validar que romper/continuar solo se usen dentro de bucles
+            StmtAST::Romper => {
+                if self.profundidad_loop == 0 {
+                    self.agregar_error("'romper' solo puede usarse dentro de un bucle (mientras, desde/hasta, para cada)".to_string());
+                }
+            }
+            StmtAST::Continuar => {
+                if self.profundidad_loop == 0 {
+                    self.agregar_error("'continuar' solo puede usarse dentro de un bucle (mientras, desde/hasta, para cada)".to_string());
                 }
             }
             _ => {}

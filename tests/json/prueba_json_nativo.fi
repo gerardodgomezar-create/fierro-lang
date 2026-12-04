@@ -1,0 +1,43 @@
+// prueba_json_nativo.fi
+usar "json"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba Parser JSON 100% Fierro ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    
+    // JSON simple (sin floats ni objetos anidados por ahora)
+    crear json_txt: texto = "{\"nombre\": \"Gerardo\", \"edad\": 44, \"activo\": true}"
+    
+    imprimir_texto("JSON de entrada:")
+    imprimir_texto(json_txt)
+    imprimir_texto("")
+    
+    crear nodo: i64 = json_parsear(ctx, json_txt)
+    
+    imprimir_texto("Tipo del nodo raiz (5 = objeto):")
+    imprimir_i64(json_nodo_tipo(nodo))
+    
+    imprimir_texto("")
+    imprimir_texto("Accediendo a campos:")
+    
+    crear nombre: texto = json_obtener_texto(nodo, "nombre")
+    imprimir_texto("Nombre:")
+    imprimir_texto(nombre)
+    
+    crear edad: i64 = json_obtener_i64(nodo, "edad")
+    imprimir_texto("Edad:")
+    imprimir_i64(edad)
+    
+    crear activo: i64 = json_obtener_bool(nodo, "activo")
+    imprimir_texto("Activo:")
+    imprimir_i64(activo)
+    
+    imprimir_texto("")
+    imprimir_texto("Liberando contexto...")
+    libera(ctx)
+    
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

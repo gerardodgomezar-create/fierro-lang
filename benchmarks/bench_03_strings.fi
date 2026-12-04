@@ -1,0 +1,17 @@
+// Benchmark 3: Manipulación de strings
+laburo inicio(): vacio {
+    crear inicio: i64 = tiempo_unix()
+    crear resultado: i64 = td_nuevo()
+    crear i: i64 = 0
+    mientras i < 10000 {
+        td_agregar(resultado, "Hola mundo Fierro ")
+        i = i + 1
+    }
+    crear longitud: i64 = td_longitud(resultado)
+    crear fin: i64 = tiempo_unix()
+    imprimir_texto("String length:")
+    imprimir_i64(longitud)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin - inicio) * 1000)
+    td_liberar(resultado)
+}

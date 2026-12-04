@@ -1,0 +1,15 @@
+// Benchmark 1: Suma de 100 millones de números
+laburo inicio(): vacio {
+    crear inicio: i64 = tiempo_unix()
+    crear suma: i64 = 0
+    crear i: i64 = 1
+    mientras i <= 100000000 {
+        suma = suma + i
+        i = i + 1
+    }
+    crear fin: i64 = tiempo_unix()
+    imprimir_texto("Suma 100M:")
+    imprimir_i64(suma)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin - inicio) * 1000)
+}

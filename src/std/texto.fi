@@ -1,0 +1,155 @@
+// src/std/texto.fi
+// ============================================
+// 📝 MÓDULO ESTÁNDAR: TEXTO
+// ============================================
+// Funciones de alto nivel para manipulación de texto.
+// Usa los builtins de bajo nivel (td_*) del runtime C.
+// ============================================
+
+// Convierte un texto a mayúsculas
+laburo texto_mayusculas(entrada: texto): texto {
+    crear td: i64 = td_desde_texto(entrada)
+    crear resultado: i64 = td_nuevo()
+    crear longitud: i64 = td_longitud(td)
+    crear i: i64 = 0
+    
+    mientras i < longitud {
+        crear c: i64 = td_obtener_char(td, i)
+        // Si es minúscula (97-122 = 'a'-'z'), restar 32 para mayúscula
+        si c >= 97 {
+            si c <= 122 {
+                c = c - 32
+            }
+        }
+        td_agregar_char(resultado, c)
+        i = i + 1
+    }
+    
+    // Usar texto_temporal para copiar el contenido antes de liberar
+    crear salida: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(td)
+    td_liberar(resultado)
+    devolver salida
+}
+
+// Convierte un texto a minúsculas
+laburo texto_minusculas(entrada: texto): texto {
+    crear td: i64 = td_desde_texto(entrada)
+    crear resultado: i64 = td_nuevo()
+    crear longitud: i64 = td_longitud(td)
+    crear i: i64 = 0
+    
+    mientras i < longitud {
+        crear c: i64 = td_obtener_char(td, i)
+        // Si es mayúscula (65-90 = 'A'-'Z'), sumar 32 para minúscula
+        si c >= 65 {
+            si c <= 90 {
+                c = c + 32
+            }
+        }
+        td_agregar_char(resultado, c)
+        i = i + 1
+    }
+    
+    crear salida: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(td)
+    td_liberar(resultado)
+    devolver salida
+}
+
+// Devuelve la longitud de un texto
+laburo texto_longitud(entrada: texto): i64 {
+    devolver longitud_texto(entrada)
+}
+
+// Verifica si un texto está vacío
+laburo texto_vacio(entrada: texto): i64 {
+    si longitud_texto(entrada) == 0 {
+        devolver 1
+    }
+    devolver 0
+}
+
+// Concatena dos textos
+laburo texto_concatenar(a: texto, b: texto): texto {
+    crear resultado: i64 = td_nuevo()
+    td_agregar(resultado, a)
+    td_agregar(resultado, b)
+    crear salida: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(resultado)
+    devolver salida
+}
+
+// Verifica si un texto contiene una subcadena
+laburo texto_contiene(entrada: texto, subcadena: texto): i64 {
+    crear td: i64 = td_desde_texto(entrada)
+    crear resultado: i64 = td_contiene(td, subcadena)
+    td_liberar(td)
+    devolver resultado
+}
+
+// Invierte un texto
+laburo texto_invertir(entrada: texto): texto {
+    crear td: i64 = td_desde_texto(entrada)
+    crear resultado: i64 = td_nuevo()
+    crear longitud: i64 = td_longitud(td)
+    crear i: i64 = longitud
+    
+    mientras i > 0 {
+        i = i - 1
+        crear c: i64 = td_obtener_char(td, i)
+        td_agregar_char(resultado, c)
+    }
+    
+    crear salida: texto = texto_temporal(td_como_texto(resultado))
+    td_liberar(td)
+    td_liberar(resultado)
+    devolver salida
+}
+
+// Quita espacios al inicio y final de un texto
+// (Reescrito sin usar 'romper' porque Fierro no tiene break)
+laburo texto_recortar(entrada: texto): texto {
+    crear td_texto: i64 = td_desde_texto(entrada)
+    crear longitud: i64 = td_longitud(td_texto)
+    
+    // Encontrar primer carácter no-espacio
+    crear inicio: i64 = 0
+    crear seguir_inicio: i64 = 1
+    mientras seguir_inicio == 1 {
+        si inicio >= longitud {
+            seguir_inicio = 0
+        } sino {
+            crear c: i64 = td_obtener_char(td_texto, inicio)
+            si c == 32 | c == 9 | c == 10 | c == 13 {
+                inicio = inicio + 1
+            } sino {
+                seguir_inicio = 0
+            }
+        }
+    }
+    
+    // Encontrar último carácter no-espacio
+    crear fin: i64 = longitud
+    crear seguir_fin: i64 = 1
+    mientras seguir_fin == 1 {
+        si fin <= inicio {
+            seguir_fin = 0
+        } sino {
+            crear c: i64 = td_obtener_char(td_texto, fin - 1)
+            si c == 32 | c == 9 | c == 10 | c == 13 {
+                fin = fin - 1
+            } sino {
+                seguir_fin = 0
+            }
+        }
+    }
+    
+    crear resultado: i64 = td_substring(td_texto, inicio, fin)
+    crear salida: texto = texto_temporal(td_como_texto(resultado))
+    
+    td_liberar(td_texto)
+    td_liberar(resultado)
+    
+    devolver salida
+}

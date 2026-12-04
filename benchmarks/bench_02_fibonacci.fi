@@ -1,0 +1,18 @@
+// Benchmark 2: Fibonacci iterativo (n=50)
+laburo inicio(): vacio {
+    crear inicio: i64 = tiempo_unix()
+    crear a: i64 = 0
+    crear b: i64 = 1
+    crear i: i64 = 0
+    mientras i < 50 {
+        crear temp: i64 = a + b
+        a = b
+        b = temp
+        i = i + 1
+    }
+    crear fin: i64 = tiempo_unix()
+    imprimir_texto("Fibonacci(50):")
+    imprimir_i64(b)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin - inicio) * 1000)
+}

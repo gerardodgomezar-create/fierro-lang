@@ -1,0 +1,10 @@
+// benchmark.fi - Benchmark: suma del 1 al 10,000,000
+laburo inicio(): vacio {
+    crear suma: i64 = 0
+    crear i: i64 = 1
+    mientras i <= 10000000 {
+        suma = suma + i
+        i = i + 1
+    }
+    imprimir_i64(suma)
+}

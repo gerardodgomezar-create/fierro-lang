@@ -1,0 +1,68 @@
+usar "basedatos"
+usar "memoria"
+usar "archivos"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== BD con JSON 100% Nativo ===")
+
+    crear ctx: i64 = scope_nuevo()
+    crear ruta: texto = "test_bd_nativo.json"
+
+    // Limpiar archivo previo
+    archivo_escribir(ruta, "")
+
+    // 1. Crear BD y poblar
+    imprimir_texto("1. Creando y poblando BD...")
+    crear db: i64 = bd_abrir(ctx, ruta)
+
+    crear reg1: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg1, "nombre", "Gerardo")
+    mapa_insertar_i64(reg1, "edad", 44)
+    bd_insertar(ctx, db, "usuarios", 1, reg1)
+
+    crear reg2: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg2, "nombre", "Fierro")
+    mapa_insertar_i64(reg2, "edad", 1)
+    bd_insertar(ctx, db, "usuarios", 2, reg2)
+
+    // 2. Guardar a disco
+    imprimir_texto("2. Guardando a disco...")
+    bd_guardar(ctx, db)
+    imprimir_texto("Guardado!")
+
+    // 3. Leer de disco
+    imprimir_texto("3. Abriendo BD desde disco...")
+    crear db2: i64 = bd_abrir(ctx, ruta)
+
+    // 4. Verificar datos
+    imprimir_texto("4. Verificando datos...")
+    crear usuario1: i64 = bd_obtener(db2, "usuarios", 1)
+    si usuario1 != 0 {
+        imprimir_texto("Usuario 1 - Nombre:")
+        imprimir_texto(mapa_obtener_texto(usuario1, "nombre"))
+        imprimir_texto("Usuario 1 - Edad:")
+        imprimir_i64(mapa_obtener_i64(usuario1, "edad"))
+    }
+
+    crear usuario2: i64 = bd_obtener(db2, "usuarios", 2)
+    si usuario2 != 0 {
+        imprimir_texto("Usuario 2 - Nombre:")
+        imprimir_texto(mapa_obtener_texto(usuario2, "nombre"))
+        imprimir_texto("Usuario 2 - Edad:")
+        imprimir_i64(mapa_obtener_i64(usuario2, "edad"))
+    }
+
+    // 5. Eliminar un registro y guardar
+    imprimir_texto("5. Eliminando usuario 2...")
+    bd_eliminar(db2, "usuarios", 2)
+    bd_guardar(ctx, db2)
+
+    // 6. Mostrar contenido del archivo
+    imprimir_texto("6. Contenido del archivo:")
+    crear contenido: texto = archivo_leer(ruta)
+    imprimir_texto(contenido)
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

@@ -5,8 +5,10 @@ edition = "2021"
 authors = ["Gerardo D. Gomez <fierro@soberano.lat>"]
 description = "El primer lenguaje de programación compilado, soberano y 100% en español latino."
 license = "MIT"
+default-run = "fierro-lang"
 
 [dependencies]
+regex = "1.10"
 
 [profile.release]
 opt-level = 3

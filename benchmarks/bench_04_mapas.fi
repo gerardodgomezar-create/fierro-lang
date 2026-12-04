@@ -1,0 +1,27 @@
+// bench_04_mapas.fi - Versión justa (usando claves string pre-calculadas)
+laburo inicio(): vacio {
+    crear inicio_t: i64 = tiempo_unix()
+    crear m: i64 = mapa_nuevo()
+    
+    // Insertar 100K pares
+    crear i: i64 = 0
+    mientras i < 100000 {
+        mapa_insertar_i64(m, i64_a_texto(i), i * 2)
+        i = i + 1
+    }
+    
+    // Acceder 100K veces
+    crear suma: i64 = 0
+    crear j: i64 = 0
+    mientras j < 100000 {
+        suma = suma + mapa_obtener_i64(m, i64_a_texto(j))
+        j = j + 1
+    }
+    
+    crear fin_t: i64 = tiempo_unix()
+    imprimir_texto("Mapa suma:")
+    imprimir_i64(suma)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin_t - inicio_t) * 1000)
+    mapa_liberar(m)
+}

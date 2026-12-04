@@ -1,0 +1,34 @@
+// Benchmark 6: Sockets TCP (cliente)
+// Requiere servidor_echo.py corriendo en puerto 8888
+laburo inicio(): vacio {
+    crear inicio: i64 = tiempo_unix()
+    crear cliente: i64 = crear_socket_tcp()
+    crear resultado: i64 = conectar_socket(cliente, "127.0.0.1", 8888)
+    
+    si resultado < 0 {
+        imprimir_texto("Error: no se pudo conectar al servidor echo")
+        devolver nada
+    }
+    
+    // 🆕 CORRECCIÓN: crear_buffer devuelve i8* (texto), no i64
+    crear buffer_env: texto = crear_buffer(64)
+    crear buffer_rec: texto = crear_buffer(64)
+    crear i: i64 = 0
+    mientras i < 10000 {
+        enviar_datos(cliente, i64_a_texto(i))
+        // 🆕 CORRECCIÓN: buffer_rec ya es i8*, no necesita obtener_texto_buffer
+        recibir_datos(cliente, buffer_rec, 64)
+        i = i + 1
+    }
+    
+    crear fin: i64 = tiempo_unix()
+    imprimir_texto("TCP mensajes:")
+    imprimir_i64(i)
+    imprimir_texto("Tiempo (ms):")
+    imprimir_i64((fin - inicio) * 1000)
+    
+    cerrar_socket(cliente)
+    // 🆕 CORRECCIÓN: liberar_buffer recibe i8* directamente
+    liberar_buffer(buffer_env)
+    liberar_buffer(buffer_rec)
+}

@@ -1,0 +1,97 @@
+// prueba_romper_continuar.fi
+// ============================================
+// 🧪 PRUEBA DE ROMPER Y CONTINUAR
+// ============================================
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba 1: romper en mientras ===")
+    crear i: i64 = 0
+    mientras i < 100 {
+        si i == 5 {
+            romper
+        }
+        imprimir_i64(i)
+        i = i + 1
+    }
+    imprimir_texto("Terminó en i =")
+    imprimir_i64(i)
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 2: continuar en mientras ===")
+    crear j: i64 = 0
+    mientras j < 10 {
+        j = j + 1
+        si j == 3 | j == 6 | j == 9 {
+            continuar
+        }
+        imprimir_i64(j)
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 3: romper en desde/hasta ===")
+    desde k = 0 hasta 100 {
+        si k == 7 {
+            romper
+        }
+        imprimir_i64(k)
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 4: continuar en desde/hasta ===")
+    desde k = 0 hasta 9 {
+        si k % 2 == 0 {
+            continuar
+        }
+        imprimir_i64(k)
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 5: romper en bucle simulando para cada ===")
+    // Usamos desde/hasta en lugar de lista literal para evitar memory leak
+    // (La liberación automática de listas es parte del Hito 2: GC/RC)
+    desde idx = 0 hasta 4 {
+        crear elem: i64 = (idx + 1) * 10
+        si elem == 30 {
+            romper
+        }
+        imprimir_i64(elem)
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 6: loops anidados ===")
+    desde a = 1 hasta 3 {
+        desde b = 1 hasta 3 {
+            si b == 2 {
+                continuar
+            }
+            imprimir_i64(a * 10 + b)
+        }
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 7: romper en bucle anidado ===")
+    desde x = 0 hasta 5 {
+        desde y = 0 hasta 5 {
+            si y == 3 {
+                romper
+            }
+            imprimir_i64(x * 10 + y)
+        }
+    }
+    
+    imprimir_texto("")
+    imprimir_texto("=== Prueba 8: continuar con contador ===")
+    crear contador: i64 = 0
+    desde n = 1 hasta 10 {
+        si n % 3 == 0 {
+            continuar
+        }
+        contador = contador + 1
+    }
+    imprimir_texto("Contador final (saltó múltiplos de 3):")
+    imprimir_i64(contador)
+    
+    imprimir_texto("")
+    imprimir_texto("=== Fin de la prueba ===")
+    memoria_reporte()
+}

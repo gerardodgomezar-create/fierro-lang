@@ -1,0 +1,3 @@
+laburo inicio(): vacio {
+    imprimir_texto("Hola")
+}

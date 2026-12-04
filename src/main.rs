@@ -25,55 +25,99 @@ use codegen::GeneradorCodigoLLVM;
 use type_checker::TypeChecker;
 
 // ==========================================
-// 📦 PREPROCESADOR DE MÓDULOS
+// 📦 PREPROCESADOR DE MÓDULOS (MEJORADO)
 // ==========================================
-// Resuelve las directivas 'usar "ruta"' de forma recursiva,
-// evitando ciclos de importación y buscando en rutas relativas
-// y en la raíz del proyecto.
+// Resuelve las directivas 'usar "modulo"' de forma recursiva,
+// evitando ciclos de importación y buscando en:
+//   1. Ruta relativa al archivo fuente
+//   2. Directorio actual de trabajo
+//   3. 🆕 src/std/ (librería estándar de Fierro)
+// Si el nombre no tiene extensión .fi, se agrega automáticamente.
+// ==========================================
 fn preprocesar(codigo: &str, ruta_base: &Path, importados: &mut HashSet<PathBuf>) -> String {
     let mut resultado = String::new();
+
     for linea in codigo.lines() {
         let linea_trim = linea.trim();
-        // Detectar directiva 'usar "archivo.fi"'
+
+        // Detectar directiva 'usar "modulo"'
         if linea_trim.starts_with("usar ") && linea_trim.ends_with('"') {
             if let (Some(inicio), Some(fin)) = (linea_trim.find('"'), linea_trim.rfind('"')) {
                 if inicio < fin {
-                    let ruta_archivo = &linea_trim[inicio + 1..fin];
-                    // Buscar el archivo en múltiples ubicaciones
-                    let ruta_relativa = ruta_base.join(ruta_archivo);
-                    let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-                    let ruta_cwd = cwd.join(ruta_archivo);
-                    let ruta_completa = if ruta_relativa.exists() {
-                        Some(ruta_relativa.clone())
-                    } else if ruta_cwd.exists() {
-                        Some(ruta_cwd.clone())
+                    let nombre_modulo = &linea_trim[inicio + 1..fin];
+
+                    // 🆕 Si no tiene extensión .fi, agregarla automáticamente
+                    let nombre_con_ext = if nombre_modulo.ends_with(".fi") {
+                        nombre_modulo.to_string()
                     } else {
-                        None
+                        format!("{}.fi", nombre_modulo)
                     };
+
+                    // Buscar el archivo en múltiples ubicaciones (en orden de prioridad)
+                    let mut ruta_completa = None;
+                    let mut rutas_probadas: Vec<PathBuf> = Vec::new();
+
+                    // 1. Ruta relativa al archivo actual
+                    let ruta_relativa = ruta_base.join(&nombre_con_ext);
+                    rutas_probadas.push(ruta_relativa.clone());
+                    if ruta_relativa.exists() {
+                        ruta_completa = Some(ruta_relativa);
+                    }
+
+                    // 2. Desde el directorio actual de trabajo
+                    if ruta_completa.is_none() {
+                        let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                        let ruta_cwd = cwd.join(&nombre_con_ext);
+                        rutas_probadas.push(ruta_cwd.clone());
+                        if ruta_cwd.exists() {
+                            ruta_completa = Some(ruta_cwd);
+                        }
+                    }
+
+                    // 3. 🆕 En la librería estándar src/std/
+                    if ruta_completa.is_none() {
+                        let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                        let ruta_std = cwd.join("src").join("std").join(&nombre_con_ext);
+                        rutas_probadas.push(ruta_std.clone());
+                        if ruta_std.exists() {
+                            ruta_completa = Some(ruta_std);
+                        }
+                    }
+
                     match ruta_completa {
                         Some(ruta) => {
                             let ruta_canonica = ruta.canonicalize().unwrap_or(ruta.clone());
+
                             // Detectar ciclos de importación
                             if importados.contains(&ruta_canonica) {
-                                eprintln!("⚠️  Advertencia: Ciclo de importación detectado en '{}'", ruta_archivo);
+                                eprintln!("⚠️  Advertencia: Ciclo de importación detectado en '{}'", nombre_modulo);
                                 continue;
                             }
+
                             importados.insert(ruta_canonica);
+
                             // Leer y preprocesar recursivamente el módulo
                             if let Ok(contenido) = fs::read_to_string(&ruta) {
                                 let nueva_base = ruta.parent().unwrap_or(Path::new(".")).to_path_buf();
                                 resultado.push_str(&preprocesar(&contenido, &nueva_base, importados));
                                 resultado.push('\n');
                             } else {
-                                eprintln!("❌ Error: No se pudo leer el módulo '{}'", ruta.display());
+                                eprintln!("❌ Error: No se pudo leer el módulo '{}'", nombre_modulo);
                                 std::process::exit(1);
                             }
                         }
                         None => {
-                            eprintln!("❌ Error: No se encontró el módulo '{}'", ruta_archivo);
+                            eprintln!("❌ Error: No se encontró el módulo '{}'", nombre_modulo);
                             eprintln!("   Buscado en:");
-                            eprintln!("   - {} (relativo al archivo)", ruta_relativa.display());
-                            eprintln!("   - {} (raíz del proyecto)", ruta_cwd.display());
+                            for (i, ruta) in rutas_probadas.iter().enumerate() {
+                                let descripcion = match i {
+                                    0 => "relativo al archivo",
+                                    1 => "raíz del proyecto",
+                                    2 => "librería estándar (src/std/)",
+                                    _ => "ubicación desconocida",
+                                };
+                                eprintln!("   {} - {} ({})", i + 1, ruta.display(), descripcion);
+                            }
                             std::process::exit(1);
                         }
                     }
@@ -81,9 +125,11 @@ fn preprocesar(codigo: &str, ruta_base: &Path, importados: &mut HashSet<PathBuf>
                 }
             }
         }
+
         resultado.push_str(linea);
         resultado.push('\n');
     }
+
     resultado
 }
 
@@ -244,6 +290,7 @@ fn main() {
             obj_path.to_str().unwrap(),
         ])
         .status();
+
     if !llc_status.as_ref().map(|s| s.success()).unwrap_or(false) {
         eprintln!("❌ Error en llc");
         std::process::exit(1);
@@ -280,6 +327,7 @@ fn main() {
     let clang_status = Command::new("clang")
         .args(&link_args)
         .status();
+
     if !clang_status.as_ref().map(|s| s.success()).unwrap_or(false) {
         eprintln!("❌ Error en clang");
         std::process::exit(1);
