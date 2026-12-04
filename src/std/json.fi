@@ -1,0 +1,504 @@
+// src/std/json.fi
+// Parser y Serializador JSON 100% Fierro Nativo
+usar "memoria"
+
+// Tipos JSON
+laburo json_tipo_nulo(): i64 { devolver 0 }
+laburo json_tipo_bool(): i64 { devolver 1 }
+laburo json_tipo_int(): i64 { devolver 2 }
+laburo json_tipo_texto(): i64 { devolver 3 }
+laburo json_tipo_array(): i64 { devolver 4 }
+laburo json_tipo_object(): i64 { devolver 5 }
+
+// Constructor de nodos
+laburo json_nodo_nuevo(ctx: i64, tipo: i64, valor: i64): i64 {
+    crear nodo: i64 = scope_lista_nueva(ctx)
+    lista_agregar_i64(nodo, tipo)
+    lista_agregar_i64(nodo, valor)
+    devolver nodo
+}
+
+laburo json_nodo_tipo(nodo: i64): i64 {
+    devolver lista_obtener_i64(nodo, 0)
+}
+
+laburo json_nodo_valor(nodo: i64): i64 {
+    devolver lista_obtener_i64(nodo, 1)
+}
+
+// ==========================================
+// 🔄 CONVERSIONES (DECLARADAS PRIMERO)
+// ==========================================
+
+laburo json_como_texto(nodo: i64): texto {
+    si nodo == 0 { devolver "" }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo == 3 {
+        crear handle: i64 = json_nodo_valor(nodo)
+        devolver td_como_texto(handle)
+    }
+    devolver ""
+}
+
+laburo json_como_i64(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo == 2 {
+        devolver json_nodo_valor(nodo)
+    }
+    si tipo == 1 {
+        devolver json_nodo_valor(nodo)
+    }
+    devolver 0
+}
+
+laburo json_como_bool(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo == 1 {
+        devolver json_nodo_valor(nodo)
+    }
+    devolver 0
+}
+
+// ==========================================
+// 🛠️ FUNCIONES AUXILIARES
+// ==========================================
+
+laburo json_es_espacio(c: i64): i64 {
+    si c == 32 { devolver 1 }
+    si c == 9 { devolver 1 }
+    si c == 10 { devolver 1 }
+    si c == 13 { devolver 1 }
+    devolver 0
+}
+
+laburo json_es_digito(c: i64): i64 {
+    si c >= 48 {
+        si c <= 57 { devolver 1 }
+    }
+    devolver 0
+}
+
+laburo json_saltar_espacios(td: i64, estado: i64): vacio {
+    crear longitud: i64 = td_longitud(td)
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    mientras pos < longitud {
+        crear c: i64 = td_obtener_char(td, pos)
+        si json_es_espacio(c) == 0 {
+            romper
+        }
+        pos = pos + 1
+    }
+    lista_asignar_i64(estado, 0, pos)
+    devolver nada
+}
+
+// ==========================================
+// 📝 PARSERS BÁSICOS
+// ==========================================
+
+laburo json_leer_string(ctx: i64, td: i64, estado: i64): i64 {
+    crear longitud: i64 = td_longitud(td)
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    crear resultado: i64 = scope_texto_nuevo(ctx)
+    pos = pos + 1
+    mientras pos < longitud {
+        crear c: i64 = td_obtener_char(td, pos)
+        si c == 34 {
+            pos = pos + 1
+            lista_asignar_i64(estado, 0, pos)
+            devolver json_nodo_nuevo(ctx, 3, resultado)
+        }
+        si c == 92 {
+            pos = pos + 1
+            si pos < longitud {
+                crear c2: i64 = td_obtener_char(td, pos)
+                td_agregar_char(resultado, c2)
+                pos = pos + 1
+            }
+        }
+        si c != 92 {
+            si c != 34 {
+                td_agregar_char(resultado, c)
+                pos = pos + 1
+            }
+        }
+    }
+    lista_asignar_i64(estado, 0, pos)
+    devolver json_nodo_nuevo(ctx, 3, resultado)
+}
+
+laburo json_leer_numero(ctx: i64, td: i64, estado: i64): i64 {
+    crear longitud: i64 = td_longitud(td)
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    crear num_td: i64 = scope_texto_nuevo(ctx)
+    crear seguir: i64 = 1
+    mientras seguir == 1 {
+        si pos >= longitud {
+            romper
+        }
+        crear c: i64 = td_obtener_char(td, pos)
+        si json_es_digito(c) == 1 {
+            td_agregar_char(num_td, c)
+            pos = pos + 1
+        }
+        si json_es_digito(c) == 0 {
+            si c == 45 {
+                td_agregar_char(num_td, c)
+                pos = pos + 1
+            }
+            si c != 45 {
+                seguir = 0
+            }
+        }
+    }
+    lista_asignar_i64(estado, 0, pos)
+    crear num_texto: texto = td_como_texto(num_td)
+    crear num_i64: i64 = texto_a_i64(num_texto)
+    devolver json_nodo_nuevo(ctx, 2, num_i64)
+}
+
+laburo json_leer_true(ctx: i64, td: i64, estado: i64): i64 {
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    lista_asignar_i64(estado, 0, pos + 4)
+    devolver json_nodo_nuevo(ctx, 1, 1)
+}
+
+laburo json_leer_false(ctx: i64, td: i64, estado: i64): i64 {
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    lista_asignar_i64(estado, 0, pos + 5)
+    devolver json_nodo_nuevo(ctx, 1, 0)
+}
+
+laburo json_leer_null(ctx: i64, td: i64, estado: i64): i64 {
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    lista_asignar_i64(estado, 0, pos + 4)
+    devolver json_nodo_nuevo(ctx, 0, 0)
+}
+
+// ==========================================
+// 📋 PARSER DE ARRAYS
+// ==========================================
+
+laburo json_leer_array(ctx: i64, td: i64, estado: i64): i64 {
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    lista_asignar_i64(estado, 0, pos + 1)
+    crear lista_res: i64 = scope_lista_nueva(ctx)
+    crear longitud: i64 = td_longitud(td)
+    json_saltar_espacios(td, estado)
+    pos = lista_obtener_i64(estado, 0)
+    si pos >= longitud {
+        devolver json_nodo_nuevo(ctx, 4, lista_res)
+    }
+    crear c: i64 = td_obtener_char(td, pos)
+    si c == 93 {
+        lista_asignar_i64(estado, 0, pos + 1)
+        devolver json_nodo_nuevo(ctx, 4, lista_res)
+    }
+    crear seguir: i64 = 1
+    mientras seguir == 1 {
+        crear hijo: i64 = json_leer_valor(ctx, td, estado)
+        lista_agregar_i64(lista_res, hijo)
+        json_saltar_espacios(td, estado)
+        pos = lista_obtener_i64(estado, 0)
+        si pos >= longitud {
+            romper
+        }
+        c = td_obtener_char(td, pos)
+        si c == 44 {
+            lista_asignar_i64(estado, 0, pos + 1)
+        }
+        si c != 44 {
+            seguir = 0
+        }
+    }
+    json_saltar_espacios(td, estado)
+    pos = lista_obtener_i64(estado, 0)
+    si pos < longitud {
+        c = td_obtener_char(td, pos)
+        si c == 93 {
+            lista_asignar_i64(estado, 0, pos + 1)
+        }
+    }
+    devolver json_nodo_nuevo(ctx, 4, lista_res)
+}
+
+// ==========================================
+// 🗂️ PARSER DE OBJETOS
+// ==========================================
+
+laburo json_leer_objeto(ctx: i64, td: i64, estado: i64): i64 {
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    lista_asignar_i64(estado, 0, pos + 1)
+    crear mapa: i64 = scope_mapa_nuevo(ctx)
+    crear longitud: i64 = td_longitud(td)
+    json_saltar_espacios(td, estado)
+    pos = lista_obtener_i64(estado, 0)
+    si pos >= longitud {
+        devolver json_nodo_nuevo(ctx, 5, mapa)
+    }
+    crear c: i64 = td_obtener_char(td, pos)
+    si c == 125 {
+        lista_asignar_i64(estado, 0, pos + 1)
+        devolver json_nodo_nuevo(ctx, 5, mapa)
+    }
+    crear seguir: i64 = 1
+    mientras seguir == 1 {
+        json_saltar_espacios(td, estado)
+        crear clave_nodo: i64 = json_leer_string(ctx, td, estado)
+        crear clave: texto = json_como_texto(clave_nodo)
+        json_saltar_espacios(td, estado)
+        pos = lista_obtener_i64(estado, 0)
+        si pos < longitud {
+            c = td_obtener_char(td, pos)
+            si c == 58 {
+                lista_asignar_i64(estado, 0, pos + 1)
+            }
+        }
+        crear hijo: i64 = json_leer_valor(ctx, td, estado)
+        mapa_insertar_i64(mapa, clave, hijo)
+        json_saltar_espacios(td, estado)
+        pos = lista_obtener_i64(estado, 0)
+        si pos >= longitud {
+            romper
+        }
+        c = td_obtener_char(td, pos)
+        si c == 44 {
+            lista_asignar_i64(estado, 0, pos + 1)
+        }
+        si c != 44 {
+            seguir = 0
+        }
+    }
+    json_saltar_espacios(td, estado)
+    pos = lista_obtener_i64(estado, 0)
+    si pos < longitud {
+        c = td_obtener_char(td, pos)
+        si c == 125 {
+            lista_asignar_i64(estado, 0, pos + 1)
+        }
+    }
+    devolver json_nodo_nuevo(ctx, 5, mapa)
+}
+
+// ==========================================
+// 🎯 DISPATCHER PRINCIPAL
+// ==========================================
+
+laburo json_leer_valor(ctx: i64, td: i64, estado: i64): i64 {
+    json_saltar_espacios(td, estado)
+    crear longitud: i64 = td_longitud(td)
+    crear pos: i64 = lista_obtener_i64(estado, 0)
+    si pos >= longitud {
+        devolver json_nodo_nuevo(ctx, 0, 0)
+    }
+    crear c: i64 = td_obtener_char(td, pos)
+    si c == 34 { devolver json_leer_string(ctx, td, estado) }
+    si c == 123 { devolver json_leer_objeto(ctx, td, estado) }
+    si c == 91 { devolver json_leer_array(ctx, td, estado) }
+    si json_es_digito(c) == 1 { devolver json_leer_numero(ctx, td, estado) }
+    si c == 45 { devolver json_leer_numero(ctx, td, estado) }
+    si c == 116 { devolver json_leer_true(ctx, td, estado) }
+    si c == 102 { devolver json_leer_false(ctx, td, estado) }
+    si c == 110 { devolver json_leer_null(ctx, td, estado) }
+    devolver json_nodo_nuevo(ctx, 0, 0)
+}
+
+// ==========================================
+// 🚀 FUNCIÓN PRINCIPAL DE PARSING
+// ==========================================
+
+laburo json_parsear(ctx: i64, txt: texto): i64 {
+    crear td: i64 = scope_texto_nuevo(ctx)
+    td_agregar(td, txt)
+    crear estado: i64 = scope_lista_nueva(ctx)
+    lista_agregar_i64(estado, 0)
+    crear resultado: i64 = json_leer_valor(ctx, td, estado)
+    devolver resultado
+}
+
+// ==========================================
+// 📦 FUNCIONES DE ACCESO
+// ==========================================
+
+laburo json_obtener_nodo(nodo: i64, clave: texto): i64 {
+    si nodo == 0 { devolver 0 }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo != 5 { devolver 0 }
+    crear mapa: i64 = json_nodo_valor(nodo)
+    si mapa_contiene(mapa, clave) == 0 { devolver 0 }
+    devolver mapa_obtener_i64(mapa, clave)
+}
+
+laburo json_obtener_texto(nodo: i64, clave: texto): texto {
+    crear hijo: i64 = json_obtener_nodo(nodo, clave)
+    devolver json_como_texto(hijo)
+}
+
+laburo json_obtener_i64(nodo: i64, clave: texto): i64 {
+    crear hijo: i64 = json_obtener_nodo(nodo, clave)
+    devolver json_como_i64(hijo)
+}
+
+laburo json_obtener_bool(nodo: i64, clave: texto): i64 {
+    crear hijo: i64 = json_obtener_nodo(nodo, clave)
+    devolver json_como_bool(hijo)
+}
+
+laburo json_obtener_indice(nodo: i64, indice: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo != 4 { devolver 0 }
+    si indice < 0 { devolver 0 }
+    crear lista_res: i64 = json_nodo_valor(nodo)
+    si indice >= lista_longitud_i64(lista_res) { devolver 0 }
+    devolver lista_obtener_i64(lista_res, indice)
+}
+
+laburo json_cantidad(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo == 4 {
+        crear lista_res: i64 = json_nodo_valor(nodo)
+        devolver lista_longitud_i64(lista_res)
+    }
+    si tipo == 5 {
+        crear mapa: i64 = json_nodo_valor(nodo)
+        devolver mapa_tamano(mapa)
+    }
+    devolver 0
+}
+
+laburo json_es_nulo(nodo: i64): i64 {
+    si nodo == 0 { devolver 1 }
+    si json_nodo_tipo(nodo) == 0 { devolver 1 }
+    devolver 0
+}
+
+laburo json_es_array(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    si json_nodo_tipo(nodo) == 4 { devolver 1 }
+    devolver 0
+}
+
+laburo json_es_objeto(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    si json_nodo_tipo(nodo) == 5 { devolver 1 }
+    devolver 0
+}
+
+// ==========================================
+// 🔄 SERIALIZADOR JSON (Nodo → Texto)
+// ==========================================
+
+laburo json_escape_y_agregar(txt: texto, td: i64): vacio {
+    crear td_txt: i64 = td_desde_texto(txt)
+    crear len: i64 = td_longitud(td_txt)
+    crear i: i64 = 0
+
+    mientras i < len {
+        crear c: i64 = td_obtener_char(td_txt, i)
+        si c == 34 {
+            td_agregar(td, "\\\"")
+        } sino {
+            si c == 92 {
+                td_agregar(td, "\\\\")
+            } sino {
+                si c == 10 {
+                    td_agregar(td, "\\n")
+                } sino {
+                    si c == 13 {
+                        td_agregar(td, "\\r")
+                    } sino {
+                        si c == 9 {
+                            td_agregar(td, "\\t")
+                        } sino {
+                            td_agregar_char(td, c)
+                        }
+                    }
+                }
+            }
+        }
+        i = i + 1
+    }
+
+    td_liberar(td_txt)
+    devolver nada
+}
+
+laburo json_nodo_a_texto_en(nodo: i64, td: i64): vacio {
+    crear tipo: i64 = json_nodo_tipo(nodo)
+
+    si tipo == 0 {
+        td_agregar(td, "null")
+    }
+    si tipo == 1 {
+        crear val: i64 = json_nodo_valor(nodo)
+        si val == 1 {
+            td_agregar(td, "true")
+        } sino {
+            td_agregar(td, "false")
+        }
+    }
+    si tipo == 2 {
+        crear val: i64 = json_nodo_valor(nodo)
+        td_agregar(td, i64_a_texto(val))
+    }
+    si tipo == 3 {
+        td_agregar(td, "\"")
+        crear val: texto = json_como_texto(nodo)
+        json_escape_y_agregar(val, td)
+        td_agregar(td, "\"")
+    }
+    si tipo == 4 {
+        td_agregar(td, "[")
+        crear lista: i64 = json_nodo_valor(nodo)
+        crear len: i64 = lista_longitud_i64(lista)
+        crear i: i64 = 0
+        mientras i < len {
+            crear hijo: i64 = lista_obtener_i64(lista, i)
+            json_nodo_a_texto_en(hijo, td)
+            i = i + 1
+            si i < len {
+                td_agregar(td, ",")
+            }
+        }
+        td_agregar(td, "]")
+    }
+    si tipo == 5 {
+        td_agregar(td, "{")
+        crear mapa: i64 = json_nodo_valor(nodo)
+        crear len: i64 = mapa_tamano(mapa)
+        crear i: i64 = 0
+        mientras i < len {
+            crear clave_ptr: i64 = mapa_clave_indice(mapa, i)
+            crear clave: texto = ptr_a_texto(clave_ptr)
+            crear hijo: i64 = mapa_valor_i64_indice(mapa, i)
+
+            td_agregar(td, "\"")
+            json_escape_y_agregar(clave, td)
+            td_agregar(td, "\":")
+
+            json_nodo_a_texto_en(hijo, td)
+
+            i = i + 1
+            si i < len {
+                td_agregar(td, ",")
+            }
+        }
+        td_agregar(td, "}")
+    }
+    devolver nada
+}
+
+// ✅ CORREGIDO: Usa scope_texto_nuevo(ctx) y no libera manualmente
+// Renombrado a json_serializar para evitar colisión con builtin C
+laburo json_serializar(ctx: i64, nodo: i64): texto {
+    crear td: i64 = scope_texto_nuevo(ctx)
+    json_nodo_a_texto_en(nodo, td)
+    crear resultado: texto = td_como_texto(td)
+    // ❌ NO liberar aquí: td_liberar(td)
+    // libera(ctx) lo hará automáticamente
+    devolver resultado
+}

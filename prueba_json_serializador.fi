@@ -1,0 +1,24 @@
+usar "json"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba Ciclo Completo JSON ===")
+    crear ctx: i64 = scope_nuevo()
+
+    crear json_entrada: texto = "{\"usuario\": {\"nombre\": \"Gerardo\", \"edad\": 44, \"activo\": true}, \"roles\": [\"admin\", \"dev\"], \"puntuacion\": 99}"
+    
+    imprimir_texto("1. JSON de entrada:")
+    imprimir_texto(json_entrada)
+
+    crear nodo: i64 = json_parsear(ctx, json_entrada)
+    
+    // ✅ CORREGIDO: usar json_serializar (no json_a_texto)
+    crear json_salida: texto = json_serializar(ctx, nodo)
+    
+    imprimir_texto("2. JSON serializado de vuelta:")
+    imprimir_texto(json_salida)
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

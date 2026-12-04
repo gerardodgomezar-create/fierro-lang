@@ -74,9 +74,10 @@ pub fn registrar_builtins(
     builtin!("mapa_contiene", "i64", ["handle", "i8*"]);
     builtin!("mapa_eliminar", "void", ["handle", "i8*"]);
     builtin!("mapa_tamano", "i64", ["handle"]);
-
-    // --- 🆕 HashMap: puentes para serializador nativo ---
+    
+    // --- 🔎 HashMap: puentes para serializador JSON nativo (SIN DUPLICADOS) ---
     builtin!("mapa_clave_indice", "i64", ["handle", "i64"]);
+    builtin!("mapa_valor_i64_indice", "i64", ["handle", "i64"]);
     builtin!("mapa_valor_tipo", "i64", ["handle", "i8*"]);
     builtin!("ptr_a_texto", "i8*", ["i64"]);
 
@@ -130,11 +131,11 @@ pub fn registrar_builtins(
     builtin!("escuchar_socket", "i64", ["i64"]);
     builtin!("aceptar_conexion", "i64", ["i64"]);
 
-    // --- JSON ---
+    // --- JSON (Runtime C) ---
+    // ⚠️ NOTA: Eliminamos json_a_texto porque ahora usamos json_serializar (nativo de Fierro)
     builtin!("json_parse", "handle", ["i8*"]);
     builtin!("json_tipo", "i64", ["handle"]);
     builtin!("json_a_numero", "double", ["handle"]);
-    builtin!("json_a_texto", "i8*", ["handle"]);
     builtin!("json_obtener", "handle", ["handle", "i8*"]);
     builtin!("json_indice", "handle", ["handle", "i64"]);
     builtin!("json_longitud", "i64", ["handle"]);

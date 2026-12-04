@@ -1,0 +1,40 @@
+// prueba_json_simple.fi
+usar "json"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba JSON Simple ===")
+    
+    crear ctx: i64 = scope_nuevo()
+    
+    // Test 1: String simple
+    imprimir_texto("Test 1: String")
+    crear json1: texto = "\"Gerardo\""
+    crear nodo1: i64 = json_parsear(ctx, json1)
+    imprimir_texto("Tipo:")
+    imprimir_i64(json_nodo_tipo(nodo1))
+    imprimir_texto("Valor:")
+    imprimir_texto(json_como_texto(nodo1))
+    
+    // Test 2: Número
+    imprimir_texto("Test 2: Número")
+    crear json2: texto = "42"
+    crear nodo2: i64 = json_parsear(ctx, json2)
+    imprimir_texto("Tipo:")
+    imprimir_i64(json_nodo_tipo(nodo2))
+    imprimir_texto("Valor:")
+    imprimir_i64(json_como_i64(nodo2))
+    
+    // Test 3: Booleano
+    imprimir_texto("Test 3: Booleano")
+    crear json3: texto = "true"
+    crear nodo3: i64 = json_parsear(ctx, json3)
+    imprimir_texto("Tipo:")
+    imprimir_i64(json_nodo_tipo(nodo3))
+    imprimir_texto("Valor:")
+    imprimir_i64(json_como_i64(nodo3))
+    
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

@@ -1,7 +1,6 @@
 // ==========================================
 // HASHMAP
 // ==========================================
-
 typedef struct HashMapNodo {
     char* clave;
     void* valor;
@@ -194,6 +193,7 @@ long long mapa_tamano(void* mapa_ptr) {
 // 🔎 PUENTES DE SOLO LECTURA (Serializador Nativo)
 // ==========================================
 
+// 🆕 Devuelve el puntero de la clave en la posición lógica 'indice'
 long long mapa_clave_indice(void* mapa_ptr, long long indice) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
@@ -210,6 +210,24 @@ long long mapa_clave_indice(void* mapa_ptr, long long indice) {
     return 0;
 }
 
+// 🆕 Devuelve el valor (i64) en la posición lógica 'indice'
+long long mapa_valor_i64_indice(void* mapa_ptr, long long indice) {
+    HashMap* m = (HashMap*)mapa_ptr;
+    FIERRO_CHECK(m, "HashMap");
+    if (indice < 0) return 0;
+    long long actual = 0;
+    for (uint64_t i = 0; i < m->capacidad; i++) {
+        HashMapNodo* nodo = m->buckets[i];
+        while (nodo) {
+            if (actual == indice) return (long long)(intptr_t)nodo->valor;
+            actual++;
+            nodo = nodo->siguiente;
+        }
+    }
+    return 0;
+}
+
+// 🆕 Devuelve el tipo de valor de una clave (0=i64, 1=texto, -1=no existe)
 long long mapa_valor_tipo(void* mapa_ptr, const char* clave) {
     HashMap* m = (HashMap*)mapa_ptr;
     FIERRO_CHECK(m, "HashMap");
@@ -223,6 +241,7 @@ long long mapa_valor_tipo(void* mapa_ptr, const char* clave) {
     return -1;
 }
 
+// 🆕 Convierte un puntero i64 de vuelta a texto (i8*)
 const char* ptr_a_texto(long long ptr) {
     if (ptr == 0) return "";
     return (const char*)(intptr_t)ptr;

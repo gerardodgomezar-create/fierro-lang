@@ -1,0 +1,43 @@
+usar "json"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba JSON Avanzado ===")
+
+    crear ctx: i64 = scope_nuevo()
+
+    imprimir_texto("--- Array simple ---")
+    crear arr_txt: texto = "[10, 20, 30]"
+    crear arr_nodo: i64 = json_parsear(ctx, arr_txt)
+    imprimir_texto("Tipo (4=array):")
+    imprimir_i64(json_nodo_tipo(arr_nodo))
+    imprimir_texto("Cantidad:")
+    imprimir_i64(json_cantidad(arr_nodo))
+    crear elem0: i64 = json_obtener_indice(arr_nodo, 0)
+    imprimir_texto("Indice 0:")
+    imprimir_i64(json_como_i64(elem0))
+    crear elem1: i64 = json_obtener_indice(arr_nodo, 1)
+    imprimir_texto("Indice 1:")
+    imprimir_i64(json_como_i64(elem1))
+
+    imprimir_texto("--- Array anidado ---")
+    crear arr_anid_txt: texto = "[[1, 2], [3, 4]]"
+    crear arr_anid: i64 = json_parsear(ctx, arr_anid_txt)
+    imprimir_texto("Cantidad externa:")
+    imprimir_i64(json_cantidad(arr_anid))
+    crear sub_arr: i64 = json_obtener_indice(arr_anid, 0)
+    imprimir_texto("Sub-array tipo:")
+    imprimir_i64(json_nodo_tipo(sub_arr))
+    imprimir_texto("Sub-array cantidad:")
+    imprimir_i64(json_cantidad(sub_arr))
+
+    imprimir_texto("--- Predicados ---")
+    imprimir_texto("es_array(arr_nodo):")
+    imprimir_i64(json_es_array(arr_nodo))
+    imprimir_texto("es_objeto(arr_nodo):")
+    imprimir_i64(json_es_objeto(arr_nodo))
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}
