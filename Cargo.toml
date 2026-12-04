@@ -2,9 +2,9 @@
 name = "fierro-lang"
 version = "0.1.0"
 edition = "2021"
-authors = ["Gerardo D. Gomez <fierro@soberano.lat>"]
+authors = ["Gerardo D. Gómez <gerardod.gomez.ar@gmail.com"]
 description = "El primer lenguaje de programación compilado, soberano y 100% en español latino."
-license = "MIT"
+license = "MIT OR Apache-2.0"
 default-run = "fierro-lang"
 
 [dependencies]
