@@ -3,7 +3,6 @@
 // ==========================================
 // Transforma el código fuente en una secuencia de tokens.
 // Todo en español latino nativo.
-
 #[derive(Debug, PartialEq, Clone)]
 pub enum Token {
     Laburo, Externo, Si, Sino, Mientras, Desde, Hasta, Decime, Devolver, Crear, Usar, Estructura,
@@ -11,7 +10,13 @@ pub enum Token {
     Para, Cada, En, LaburoAnonimo, Probar, Afirmar,
     // 🆕 Control de flujo de bucles
     Romper, Continuar,
+    // Tipos de datos
     TipoI32, TipoI64, TipoU64, TipoF32, TipoF64, TipoTexto, TipoVacio,
+    TipoBooleano, // 🆕 Tipo booleano nativo
+    // 🆕 Literales y operadores lógicos en español
+    Verdadero, Falso,
+    Y, O, No,
+    // Tokens generales
     Identificador(String), NumeroEntero(i64), NumeroFlotante(f64), TextoLiteral(String),
     Asignar, IgualIgual, Diferente, MayorQue, MenorQue, MayorIgualQue, MenorIgualQue,
     Suma, Resta, Multiplicacion, Division, Modulo,
@@ -116,8 +121,16 @@ impl Lexer {
                 "probar" => Token::Probar, "afirmar" => Token::Afirmar,
                 // 🆕 Control de flujo de bucles
                 "romper" => Token::Romper, "continuar" => Token::Continuar,
+                // Tipos de datos
                 "i32" => Token::TipoI32, "i64" => Token::TipoI64, "u64" => Token::TipoU64,
                 "f32" => Token::TipoF32, "f64" => Token::TipoF64, "texto" => Token::TipoTexto, "vacio" => Token::TipoVacio,
+                // 🆕 Tipos y literales booleanos + operadores lógicos en español
+                "booleano" => Token::TipoBooleano,
+                "verdadero" => Token::Verdadero,
+                "falso" => Token::Falso,
+                "y" => Token::Y,
+                "o" => Token::O,
+                "no" => Token::No,
                 _ => Token::Identificador(id),
             });
         }

@@ -2,7 +2,7 @@ use crate::ast::{ProgramaAST, StmtAST, ExprAST, TipoDato};
 use std::collections::HashMap;
 
 // ============================================
-// TYPE CHECKER SEMÁNTICO — FASE 1 + 2A
+// TYPE CHECKER SEMÁNTICO — FASE 1 + 2A + BOOLEANOS
 // ============================================
 pub struct TypeChecker {
     scopes: Vec<HashMap<String, TipoDato>>,
@@ -98,6 +98,7 @@ impl TypeChecker {
     }
 
     pub fn verificar_programa(&mut self, programa: &ProgramaAST) -> Result<(), Vec<String>> {
+        // Primera pasada: registrar firmas
         for func in &programa.funciones {
             match func {
                 StmtAST::Funcion { nombre, parametros, tipo_retorno, .. } => {
@@ -119,6 +120,7 @@ impl TypeChecker {
             }
         }
 
+        // Segunda pasada: verificar cuerpos
         for func in &programa.funciones {
             if let StmtAST::Funcion { nombre, parametros, tipo_retorno, cuerpo } = func {
                 self.funcion_actual = Some(nombre.clone());
@@ -245,8 +247,9 @@ impl TypeChecker {
             }
             StmtAST::Si { condicion, entonces, sino } => {
                 let tipo_cond = self.inferir_tipo_expr(condicion);
-                if !self.es_numerico(&tipo_cond) && !matches!(tipo_cond, TipoDato::Opcional(_)) {
-                    self.agregar_error(format!("Condición del 'si' debe ser numérica u opcional, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
+                // 🆕 Acepta numérico, booleano u opcional
+                if !self.es_numerico(&tipo_cond) && !self.es_booleano(&tipo_cond) && !matches!(tipo_cond, TipoDato::Opcional(_)) {
+                    self.agregar_error(format!("Condición del 'si' debe ser numérica, booleana u opcional, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
                 }
                 self.push_scope();
                 for s in entonces { self.verificar_stmt(s); }
@@ -259,8 +262,9 @@ impl TypeChecker {
             }
             StmtAST::Mientras { condicion, cuerpo } => {
                 let tipo_cond = self.inferir_tipo_expr(condicion);
-                if !self.es_numerico(&tipo_cond) {
-                    self.agregar_error(format!("Condición del 'mientras' debe ser numérica, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
+                // 🆕 Acepta numérico o booleano
+                if !self.es_numerico(&tipo_cond) && !self.es_booleano(&tipo_cond) {
+                    self.agregar_error(format!("Condición del 'mientras' debe ser numérica o booleana, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
                 }
                 self.push_scope();
                 self.profundidad_loop += 1;
@@ -331,11 +335,11 @@ impl TypeChecker {
             }
             StmtAST::Afirmar(cond) => {
                 let tipo_cond = self.inferir_tipo_expr(cond);
-                if !self.es_numerico(&tipo_cond) {
-                    self.agregar_error(format!("Condición de 'afirmar' debe ser numérica, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
+                // 🆕 Acepta numérico o booleano
+                if !self.es_numerico(&tipo_cond) && !self.es_booleano(&tipo_cond) {
+                    self.agregar_error(format!("Condición de 'afirmar' debe ser numérica o booleana, encontrado '{}'", self.nombre_tipo(&tipo_cond)));
                 }
             }
-            // 🆕 Validar que romper/continuar solo se usen dentro de bucles
             StmtAST::Romper => {
                 if self.profundidad_loop == 0 {
                     self.agregar_error("'romper' solo puede usarse dentro de un bucle (mientras, desde/hasta, para cada)".to_string());
@@ -355,6 +359,7 @@ impl TypeChecker {
             ExprAST::Entero(_) => TipoDato::I64,
             ExprAST::Flotante(_) => TipoDato::F64,
             ExprAST::Texto(_) => TipoDato::Texto,
+            ExprAST::Booleano(_) => TipoDato::Booleano,  // 🆕
             ExprAST::Nada => TipoDato::Vacio,
             ExprAST::Identificador(id) => {
                 if let Some(tipo) = self.buscar_variable(id) { return tipo; }
@@ -376,7 +381,12 @@ impl TypeChecker {
                         if !self.comparables(&tipo_izq, &tipo_der) {
                             self.agregar_error(format!("No se puede comparar '{}' con '{}'", self.nombre_tipo(&tipo_izq), self.nombre_tipo(&tipo_der)));
                         }
-                        TipoDato::I64
+                        // 🆕 Comparación entre booleanos devuelve booleano
+                        if self.es_booleano(&tipo_izq) && self.es_booleano(&tipo_der) {
+                            TipoDato::Booleano
+                        } else {
+                            TipoDato::I64
+                        }
                     }
                     "+" | "-" | "*" | "/" | "%" => {
                         if !self.es_numerico(&tipo_izq) || !self.es_numerico(&tipo_der) {
@@ -386,9 +396,25 @@ impl TypeChecker {
                         else if self.es_i32(&tipo_izq) || self.es_i32(&tipo_der) { TipoDato::I64 }
                         else { tipo_izq }
                     }
-                    "&" | "|" | "^" | "<<" | ">>" | "<<<" | ">>>" => {
+                    // 🆕 Operadores lógicos: aceptan booleanos O enteros (0/1)
+                    "&" | "|" | "^" => {
+                        let izq_valido = self.es_entero(&tipo_izq) || self.es_booleano(&tipo_izq);
+                        let der_valido = self.es_entero(&tipo_der) || self.es_booleano(&tipo_der);
+                        if !izq_valido || !der_valido {
+                            self.agregar_error(format!("Operador '{}' requiere operandos enteros o booleanos, encontrado '{}' {} '{}'", op, self.nombre_tipo(&tipo_izq), op, self.nombre_tipo(&tipo_der)));
+                        }
+                        // Si ambos son booleanos, el resultado es booleano
+                        if self.es_booleano(&tipo_izq) && self.es_booleano(&tipo_der) {
+                            TipoDato::Booleano
+                        } else if self.es_i32(&tipo_izq) || self.es_i32(&tipo_der) {
+                            TipoDato::I64
+                        } else {
+                            tipo_izq
+                        }
+                    }
+                    "<<" | ">>" | "<<<" | ">>>" => {
                         if !self.es_entero(&tipo_izq) || !self.es_entero(&tipo_der) {
-                            self.agregar_error(format!("Operador bitwise '{}' requiere operandos enteros, encontrado '{}' {} '{}'", op, self.nombre_tipo(&tipo_izq), op, self.nombre_tipo(&tipo_der)));
+                            self.agregar_error(format!("Operador de desplazamiento '{}' requiere operandos enteros, encontrado '{}' {} '{}'", op, self.nombre_tipo(&tipo_izq), op, self.nombre_tipo(&tipo_der)));
                         }
                         if self.es_i32(&tipo_izq) || self.es_i32(&tipo_der) { TipoDato::I64 }
                         else { tipo_izq }
@@ -398,10 +424,13 @@ impl TypeChecker {
             }
             ExprAST::NoBitwise(interna) => {
                 let tipo_int = self.inferir_tipo_expr(interna);
-                if !self.es_entero(&tipo_int) {
-                    self.agregar_error(format!("Operador '~' requiere operando entero, encontrado '{}'", self.nombre_tipo(&tipo_int)));
+                // 🆕 Acepta enteros o booleanos
+                if !self.es_entero(&tipo_int) && !self.es_booleano(&tipo_int) {
+                    self.agregar_error(format!("Operador '~' requiere operando entero o booleano, encontrado '{}'", self.nombre_tipo(&tipo_int)));
                 }
-                if self.es_i32(&tipo_int) { TipoDato::I64 } else { tipo_int }
+                if self.es_booleano(&tipo_int) { TipoDato::Booleano }
+                else if self.es_i32(&tipo_int) { TipoDato::I64 }
+                else { tipo_int }
             }
             ExprAST::LlamadaFuncion { nombre, argumentos } => {
                 if let Some((params, retorno)) = self.buscar_funcion(nombre) {
@@ -472,12 +501,25 @@ impl TypeChecker {
     fn tipos_compatibles(&self, esperado: &TipoDato, actual: &TipoDato) -> bool {
         if esperado == actual { return true; }
         if matches!(esperado, TipoDato::Vacio) || matches!(actual, TipoDato::Vacio) { return true; }
+        // Enteros compatibles entre sí
         if matches!((esperado, actual), (TipoDato::I64, TipoDato::I32) | (TipoDato::I32, TipoDato::I64) | (TipoDato::I64, TipoDato::U64) | (TipoDato::U64, TipoDato::I64)) { return true; }
+        // Flotantes compatibles entre sí
         if matches!((esperado, actual), (TipoDato::F32, TipoDato::F64) | (TipoDato::F64, TipoDato::F32)) { return true; }
+        // Flotante acepta entero
         if self.es_flotante(esperado) && self.es_entero(actual) { return true; }
+        // Entero NO acepta flotante (pérdida de precisión)
         if self.es_entero(esperado) && self.es_flotante(actual) { return false; }
+        // 🆕 Booleano es compatible consigo mismo
+        if matches!((esperado, actual), (TipoDato::Booleano, TipoDato::Booleano)) { return true; }
+        // 🆕 Booleano puede recibir entero (0/1) para compatibilidad con código existente
+        if matches!(esperado, TipoDato::Booleano) && self.es_entero(actual) { return true; }
+        // 🆕 Entero puede recibir booleano (se convierte a 0/1)
+        if matches!(actual, TipoDato::Booleano) && self.es_entero(esperado) { return true; }
+        // Arreglos fijos
         if let (TipoDato::ArregloFijo(t1, s1), TipoDato::ArregloFijo(t2, s2)) = (esperado, actual) { return s1 == s2 && self.tipos_compatibles(t1, t2); }
+        // Tipos personalizados
         if let (TipoDato::Personalizado(n1), TipoDato::Personalizado(n2)) = (esperado, actual) { return n1 == n2; }
+        // Listas
         if let (TipoDato::Lista(i1), TipoDato::Lista(i2)) = (esperado, actual) { return self.tipos_compatibles(i1, i2); }
         false
     }
@@ -485,6 +527,11 @@ impl TypeChecker {
     fn comparables(&self, a: &TipoDato, b: &TipoDato) -> bool {
         if self.es_numerico(a) && self.es_numerico(b) { return true; }
         if matches!(a, TipoDato::Texto) && matches!(b, TipoDato::Texto) { return true; }
+        // 🆕 Booleanos son comparables entre sí
+        if self.es_booleano(a) && self.es_booleano(b) { return true; }
+        // 🆕 Booleano comparable con entero (0/1)
+        if self.es_booleano(a) && self.es_entero(b) { return true; }
+        if self.es_entero(a) && self.es_booleano(b) { return true; }
         a == b
     }
 
@@ -504,6 +551,11 @@ impl TypeChecker {
         matches!(tipo, TipoDato::I32)
     }
 
+    // 🆕 Helper para detectar tipo booleano
+    fn es_booleano(&self, tipo: &TipoDato) -> bool {
+        matches!(tipo, TipoDato::Booleano)
+    }
+
     fn nombre_tipo(&self, tipo: &TipoDato) -> String {
         match tipo {
             TipoDato::I32 => "i32".to_string(),
@@ -513,6 +565,7 @@ impl TypeChecker {
             TipoDato::F64 => "f64".to_string(),
             TipoDato::Texto => "texto".to_string(),
             TipoDato::Vacio => "vacio".to_string(),
+            TipoDato::Booleano => "booleano".to_string(),  // 🆕
             TipoDato::Personalizado(nombre) => nombre.clone(),
             TipoDato::Opcional(inner) => format!("quizas {}", self.nombre_tipo(inner)),
             TipoDato::Lista(inner) => format!("Lista<{}>", self.nombre_tipo(inner)),

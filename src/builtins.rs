@@ -132,10 +132,11 @@ pub fn registrar_builtins(
     builtin!("aceptar_conexion", "i64", ["i64"]);
 
     // --- JSON (Runtime C) ---
-    // ⚠️ NOTA: Eliminamos json_a_texto porque ahora usamos json_serializar (nativo de Fierro)
+    // ⚠️ NOTA: json_a_texto se mantiene por compatibilidad, pero usamos json_serializar (nativo).
     builtin!("json_parse", "handle", ["i8*"]);
     builtin!("json_tipo", "i64", ["handle"]);
     builtin!("json_a_numero", "double", ["handle"]);
+    builtin!("json_a_texto", "i8*", ["handle"]);
     builtin!("json_obtener", "handle", ["handle", "i8*"]);
     builtin!("json_indice", "handle", ["handle", "i64"]);
     builtin!("json_longitud", "i64", ["handle"]);
@@ -191,6 +192,9 @@ pub fn registrar_builtins(
     builtin!("aleatoria_decimal", "double");
 }
 
+// ==========================================
+// 🔄 CONVERSIÓN DE TIPOS LLVM → TipoDato
+// ==========================================
 pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {
     match tipo {
         "void" => TipoDato::Vacio,
@@ -204,6 +208,9 @@ pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {
     }
 }
 
+// ==========================================
+// 🔄 CONVERSIÓN DE TIPO "handle" → "i8*"
+// ==========================================
 pub fn tipo_llvm_real(tipo: &str) -> String {
     if tipo == "handle" {
         "i8*".to_string()

@@ -5,7 +5,6 @@
 // Cada nodo representa una construcción del lenguaje:
 // tipos de datos, expresiones y sentencias.
 // Todo en español latino nativo.
-
 #[derive(Debug, Clone, PartialEq)]
 #[allow(dead_code)] // 🛡️ Silencia la advertencia de 'ArregloFijo' (feature futura)
 pub enum TipoDato {
@@ -16,6 +15,7 @@ pub enum TipoDato {
     F64,
     Texto,
     Vacio,
+    Booleano,          // 🆕 Tipo booleano nativo (verdadero/falso)
     Personalizado(String),
     Opcional(Box<TipoDato>),
     Lista(Box<TipoDato>),
@@ -27,6 +27,7 @@ pub enum ExprAST {
     Entero(i64),
     Flotante(f64),
     Texto(String),
+    Booleano(bool),    // 🆕 Literal booleano (verdadero/falso)
     Identificador(String),
     Binaria {
         izq: Box<ExprAST>,

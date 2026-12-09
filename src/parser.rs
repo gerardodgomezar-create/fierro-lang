@@ -82,10 +82,12 @@ impl Parser {
     fn parsear_funcion_externa(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Externo)?;
         self.comer(Token::Laburo)?;
+        
         let nombre = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de función".to_string()),
         };
+        
         self.comer(Token::ParentesisAbre)?;
         let mut parametros = Vec::new();
         while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
@@ -101,15 +103,18 @@ impl Parser {
         self.comer(Token::ParentesisCierra)?;
         self.comer(Token::DosPuntos)?;
         let tipo_retorno = self.parsear_tipo()?;
+        
         Ok(StmtAST::FuncionExterna { nombre, parametros, tipo_retorno })
     }
 
     fn parsear_funcion(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Laburo)?;
+        
         let nombre = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de función".to_string()),
         };
+        
         self.comer(Token::ParentesisAbre)?;
         let mut parametros = Vec::new();
         while *self.token_actual() != Token::ParentesisCierra && !self.es_eof() {
@@ -128,15 +133,18 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
+        
         Ok(StmtAST::Funcion { nombre, parametros, tipo_retorno, cuerpo })
     }
 
     fn parsear_estructura(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Estructura)?;
+        
         let nombre = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de estructura".to_string()),
         };
+        
         self.comer(Token::LlaveAbre)?;
         let mut campos = Vec::new();
         while *self.token_actual() != Token::LlaveCierra && !self.es_eof() {
@@ -150,6 +158,7 @@ impl Parser {
             if *self.token_actual() == Token::Coma { self.avanzar(); }
         }
         self.comer(Token::LlaveCierra)?;
+        
         Ok(StmtAST::Estructura { nombre, campos })
     }
 
@@ -162,6 +171,7 @@ impl Parser {
             Token::TipoF64 => { self.avanzar(); Ok(TipoDato::F64) }
             Token::TipoTexto => { self.avanzar(); Ok(TipoDato::Texto) }
             Token::TipoVacio => { self.avanzar(); Ok(TipoDato::Vacio) }
+            Token::TipoBooleano => { self.avanzar(); Ok(TipoDato::Booleano) } // 🆕
             Token::Quizas => {
                 self.avanzar();
                 self.comer(Token::MenorQue)?;
@@ -217,6 +227,7 @@ impl Parser {
                     Token::Identificador(n) => { self.avanzar(); n }
                     _ => unreachable!(),
                 };
+                
                 match self.token_actual().clone() {
                     Token::Asignar => {
                         self.avanzar();
@@ -239,7 +250,11 @@ impl Parser {
                         };
                         self.comer(Token::Asignar)?;
                         let valor = self.parsear_expresion()?;
-                        Ok(StmtAST::AsignacionMiembro { objeto: Box::new(ExprAST::Identificador(nombre)), miembro, valor })
+                        Ok(StmtAST::AsignacionMiembro { 
+                            objeto: Box::new(ExprAST::Identificador(nombre)), 
+                            miembro, 
+                            valor 
+                        })
                     }
                     _ => {
                         let mut expr = ExprAST::Identificador(nombre);
@@ -252,7 +267,10 @@ impl Parser {
                             }
                             self.comer(Token::ParentesisCierra)?;
                             expr = ExprAST::LlamadaFuncion {
-                                nombre: match expr { ExprAST::Identificador(n) => n, _ => unreachable!() },
+                                nombre: match expr { 
+                                    ExprAST::Identificador(n) => n, 
+                                    _ => unreachable!() 
+                                },
                                 argumentos: args,
                             };
                         }
@@ -266,10 +284,12 @@ impl Parser {
 
     fn parsear_declaracion_variable(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Crear)?;
+        
         let nombre = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
+        
         self.comer(Token::DosPuntos)?;
         let tipo = self.parsear_tipo()?;
         let valor = if self.coincide(Token::Asignar) {
@@ -277,12 +297,17 @@ impl Parser {
         } else {
             None
         };
+        
         Ok(StmtAST::Declaracion { nombre, tipo, valor })
     }
 
     fn parsear_devolver(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Devolver)?;
-        if *self.token_actual() == Token::LlaveCierra || *self.token_actual() == Token::Sino || *self.token_actual() == Token::Otro || self.es_eof() {
+        if *self.token_actual() == Token::LlaveCierra 
+            || *self.token_actual() == Token::Sino 
+            || *self.token_actual() == Token::Otro 
+            || self.es_eof() 
+        {
             return Ok(StmtAST::Devolver(ExprAST::Nada));
         }
         let expr = self.parsear_expresion()?;
@@ -295,6 +320,7 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let entonces = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
+        
         let sino = if self.coincide(Token::Sino) {
             self.comer(Token::LlaveAbre)?;
             let cs = self.parsear_bloque()?;
@@ -303,6 +329,7 @@ impl Parser {
         } else {
             None
         };
+        
         Ok(StmtAST::Si { condicion, entonces, sino })
     }
 
@@ -318,24 +345,29 @@ impl Parser {
     fn parsear_para_cada(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Para)?;
         self.comer(Token::Cada)?;
+        
         let variable = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
+        
         self.comer(Token::En)?;
         let iterable = self.parsear_expresion()?;
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
+        
         Ok(StmtAST::ParaCada { variable, iterable, cuerpo })
     }
 
     fn parsear_desde_hasta(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Desde)?;
+        
         let variable = match self.token_actual().clone() {
             Token::Identificador(n) => { self.avanzar(); n }
             _ => return Err("Se esperaba nombre de variable".to_string()),
         };
+        
         self.comer(Token::Asignar)?;
         let inicio = self.parsear_expresion()?;
         self.comer(Token::Hasta)?;
@@ -343,6 +375,7 @@ impl Parser {
         self.comer(Token::LlaveAbre)?;
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
+        
         Ok(StmtAST::DesdeHasta { variable, inicio, fin, cuerpo })
     }
 
@@ -350,8 +383,10 @@ impl Parser {
         self.comer(Token::Segun)?;
         let valor = self.parsear_expresion()?;
         self.comer(Token::LlaveAbre)?;
+        
         let mut casos = Vec::new();
         let mut default = None;
+        
         while *self.token_actual() != Token::LlaveCierra && !self.es_eof() {
             if self.coincide(Token::Otro) {
                 self.comer(Token::Flecha)?;
@@ -369,6 +404,7 @@ impl Parser {
             }
         }
         self.comer(Token::LlaveCierra)?;
+        
         Ok(StmtAST::Segun { valor, casos, default })
     }
 
@@ -400,7 +436,7 @@ impl Parser {
         let cuerpo = self.parsear_bloque()?;
         self.comer(Token::LlaveCierra)?;
         Ok(StmtAST::Probar { nombre, cuerpo })
-    }
+    } 
 
     fn parsear_afirmar(&mut self) -> Result<StmtAST, String> {
         self.comer(Token::Afirmar)?;
@@ -412,33 +448,47 @@ impl Parser {
         self.parsear_or()
     }
 
+    // 🆕 Soporta tanto '|' como 'o'
     fn parsear_or(&mut self) -> Result<ExprAST, String> {
         let mut izq = self.parsear_and()?;
-        while *self.token_actual() == Token::Pipe {
+        while *self.token_actual() == Token::Pipe || *self.token_actual() == Token::O {
             self.avanzar();
             let der = self.parsear_and()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: "|".to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: "|".to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
 
+    // 🆕 Soporta tanto '&' como 'y'
     fn parsear_and(&mut self) -> Result<ExprAST, String> {
         let mut izq = self.parsear_xor()?;
-        while *self.token_actual() == Token::Ampersand {
+        while *self.token_actual() == Token::Ampersand || *self.token_actual() == Token::Y {
             self.avanzar();
             let der = self.parsear_xor()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: "&".to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: "&".to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
 
-    // 🆕 NUEVO: Nivel de precedencia para XOR bitwise (^)
+    // 🆕 Nivel de precedencia para XOR bitwise (^)
     fn parsear_xor(&mut self) -> Result<ExprAST, String> {
         let mut izq = self.parsear_comparacion()?;
         while *self.token_actual() == Token::Caret {
             self.avanzar();
             let der = self.parsear_comparacion()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: "^".to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: "^".to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
@@ -457,12 +507,16 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_shift()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: op.to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
 
-    // 🆕 NUEVO: Nivel de precedencia para shift (<<, >>, <<<, >>>)
+    // 🆕 Nivel de precedencia para shift (<<, >>, <<<, >>>)
     fn parsear_shift(&mut self) -> Result<ExprAST, String> {
         let mut izq = self.parsear_termino()?;
         loop {
@@ -475,7 +529,11 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_termino()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: op.to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
@@ -490,7 +548,11 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_factor()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: op.to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
@@ -506,14 +568,19 @@ impl Parser {
             };
             self.avanzar();
             let der = self.parsear_unario()?;
-            izq = ExprAST::Binaria { izq: Box::new(izq), op: op.to_string(), der: Box::new(der) };
+            izq = ExprAST::Binaria { 
+                izq: Box::new(izq), 
+                op: op.to_string(), 
+                der: Box::new(der) 
+            };
         }
         Ok(izq)
     }
 
+    // 🆕 Soporta tanto '~' como 'no' para negación lógica/bitwise
     fn parsear_unario(&mut self) -> Result<ExprAST, String> {
         match self.token_actual().clone() {
-            Token::Tilde => {
+            Token::Tilde | Token::No => {
                 self.avanzar();
                 let expr = self.parsear_unario()?;
                 Ok(ExprAST::NoBitwise(Box::new(expr)))
@@ -537,13 +604,19 @@ impl Parser {
                         Token::Identificador(m) => { self.avanzar(); m }
                         _ => return Err("Se esperaba nombre de miembro".to_string()),
                     };
-                    expr = ExprAST::AccesoMiembro { objeto: Box::new(expr), miembro };
+                    expr = ExprAST::AccesoMiembro { 
+                        objeto: Box::new(expr), 
+                        miembro 
+                    };
                 }
                 Token::CorcheteAbre => {
                     self.avanzar();
                     let indice = self.parsear_expresion()?;
                     self.comer(Token::CorcheteCierra)?;
-                    expr = ExprAST::Indexar { objeto: Box::new(expr), indice: Box::new(indice) };
+                    expr = ExprAST::Indexar { 
+                        objeto: Box::new(expr), 
+                        indice: Box::new(indice) 
+                    };
                 }
                 Token::ParentesisAbre => {
                     if let ExprAST::Identificador(nombre) = expr {
@@ -571,6 +644,9 @@ impl Parser {
             Token::NumeroFlotante(f) => { self.avanzar(); Ok(ExprAST::Flotante(f)) }
             Token::TextoLiteral(s) => { self.avanzar(); Ok(ExprAST::Texto(s)) }
             Token::Nada => { self.avanzar(); Ok(ExprAST::Nada) }
+            // 🆕 Literales booleanos nativos
+            Token::Verdadero => { self.avanzar(); Ok(ExprAST::Booleano(true)) }
+            Token::Falso => { self.avanzar(); Ok(ExprAST::Booleano(false)) }
             Token::CorcheteAbre => {
                 self.avanzar();
                 let mut elementos = Vec::new();

@@ -1,0 +1,81 @@
+// tests/core/prueba_booleanos.fi
+// Prueba de Tipos Booleanos Nativos y Operadores Lógicos en Español
+// Valida: literales, tipo 'booleano', operadores (y, o, no), 
+// funciones booleanas y retrocompatibilidad con símbolos (&, |, ~).
+usar "memoria"
+
+// ==========================================
+// 🧪 FUNCIONES DE PRUEBA
+// ==========================================
+
+// Función que devuelve un booleano nativo
+laburo es_mayor_de_edad(edad: i64): booleano {
+    devolver edad >= 18
+}
+
+// Función con lógica compuesta usando operadores en español
+laburo tiene_permisos(es_activo: booleano, es_admin: booleano): booleano {
+    // Lógica: debe estar activo Y (ser admin O tener rol especial simulado con activo)
+    devolver es_activo y (es_admin o es_activo) 
+}
+
+// ==========================================
+// 🚀 PUNTO DE ENTRADA
+// ==========================================
+laburo inicio(): vacio {
+    crear ctx: i64 = scope_nuevo()
+
+    imprimir_texto("=== Prueba de Booleanos Nativos Fierro ===")
+    
+    // 1. Literales y declaración de tipo
+    crear activo: booleano = verdadero
+    crear bloqueado: booleano = falso
+
+    // 2. Operadores lógicos en español (y, o, no)
+    crear puede_entrar: booleano = activo y no bloqueado
+    si puede_entrar {
+        imprimir_texto("1. ✅ Operadores 'y' y 'no': El usuario puede entrar.")
+    }
+
+    crear es_admin_o_activo: booleano = falso o activo
+    si es_admin_o_activo {
+        imprimir_texto("2. ✅ Operador 'o': Es admin o está activo.")
+    }
+
+    // 3. Funciones que retornan booleano
+    crear edad: i64 = 44
+    si es_mayor_de_edad(edad) {
+        imprimir_texto("3. ✅ Función booleana: Es mayor de edad (44 >= 18).")
+    }
+
+    // 4. Lógica compleja en funciones
+    si tiene_permisos(activo, falso) {
+        imprimir_texto("4. ✅ Lógica compuesta: Tiene permisos de acceso.")
+    }
+
+    // 5. Negación y doble negación
+    crear negado: booleano = no activo
+    si no negado {
+        imprimir_texto("5. ✅ Doble negación: no (no verdadero) es verdadero.")
+    }
+
+    // 6. Compatibilidad con enteros (0 y 1) bajo el capó
+    crear valor_entero: i64 = 1
+    si valor_entero {
+        imprimir_texto("6. ✅ Compatibilidad: El entero 1 se evalúa como verdadero en 'si'.")
+    }
+
+    // 7. Operadores simbólicos (retrocompatibilidad bitwise)
+    crear bit_and: i64 = 1 & 1
+    crear bit_or: i64 = 0 | 1
+    crear bit_not: i64 = ~0
+    
+    si bit_and == 1 y bit_or == 1 {
+        imprimir_texto("7. ✅ Retrocompatibilidad: Operadores '&' y '|' siguen funcionando.")
+    }
+
+    imprimir_texto("=== Fin de Pruebas ===")
+    
+    libera(ctx)
+    memoria_reporte()
+}
