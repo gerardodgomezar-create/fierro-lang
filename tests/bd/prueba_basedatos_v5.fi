@@ -1,0 +1,85 @@
+// tests/bd/prueba_basedatos_v5.fi
+// Prueba completa de la Base de Datos Nativa V5
+usar "basedatos"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba Base de Datos V5 ===")
+    crear ctx: i64 = scope_nuevo()
+
+    // Abrir BD
+    crear db: i64 = bd_abrir(ctx, "test_db_v5.json")
+    imprimir_texto("1. BD abierta")
+
+    // Insertar registros
+    crear reg1: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg1, "nombre", "Gerardo")
+    mapa_insertar_i64(reg1, "edad", 44)
+    bd_insertar(ctx, db, "usuarios", 1, reg1)
+    imprimir_texto("2. Usuario 1 insertado")
+
+    crear reg2: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg2, "nombre", "Ana")
+    mapa_insertar_i64(reg2, "edad", 28)
+    bd_insertar(ctx, db, "usuarios", 2, reg2)
+    imprimir_texto("3. Usuario 2 insertado")
+
+    // Verificar existencia
+    crear existe1: i64 = bd_existe(db, "usuarios", 1)
+    imprimir_texto("4. ¿Existe usuario 1?")
+    imprimir_i64(existe1)
+
+    // Obtener registro
+    crear usuario1: i64 = bd_obtener(db, "usuarios", 1)
+    crear nombre1: texto = mapa_obtener_texto(usuario1, "nombre")
+    imprimir_texto("5. Nombre del usuario 1:")
+    imprimir_texto(nombre1)
+
+    // Contar registros
+    crear cantidad: i64 = bd_cantidad(db, "usuarios")
+    imprimir_texto("6. Cantidad de usuarios:")
+    imprimir_i64(cantidad)
+
+    // Actualizar registro
+    crear reg1_actualizado: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg1_actualizado, "nombre", "Gerardo D. Gómez")
+    mapa_insertar_i64(reg1_actualizado, "edad", 45)
+    crear actualizado: i64 = bd_actualizar(ctx, db, "usuarios", 1, reg1_actualizado)
+    imprimir_texto("7. ¿Usuario actualizado?")
+    imprimir_i64(actualizado)
+
+    // Buscar por campo
+    crear resultados: i64 = bd_buscar(ctx, db, "usuarios", "nombre", "Ana")
+    crear cant_resultados: i64 = lista_longitud_i64(resultados)
+    imprimir_texto("8. Resultados de búsqueda 'Ana':")
+    imprimir_i64(cant_resultados)
+
+    // Guardar
+    bd_guardar(ctx, db)
+    imprimir_texto("9. BD guardada")
+
+    // Exportar a JSON
+    crear json_exportado: texto = bd_exportar_json(ctx, db)
+    imprimir_texto("10. JSON exportado:")
+    imprimir_texto(json_exportado)
+
+    // Transacción
+    bd_transaccion_inicio(ctx, db)
+    bd_eliminar(db, "usuarios", 2)
+    crear cantidad_antes: i64 = bd_cantidad(db, "usuarios")
+    imprimir_texto("11. Cantidad antes de revertir:")
+    imprimir_i64(cantidad_antes)
+
+    bd_transaccion_revertir(ctx, db)
+    crear cantidad_despues: i64 = bd_cantidad(db, "usuarios")
+    imprimir_texto("12. Cantidad después de revertir:")
+    imprimir_i64(cantidad_despues)
+
+    // Cerrar
+    bd_cerrar(ctx, db)
+    imprimir_texto("13. BD cerrada")
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

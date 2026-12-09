@@ -185,7 +185,7 @@ laburo json_leer_numero(ctx: i64, td: i64, estado: i64): i64 {
     crear pos: i64 = lista_obtener_i64(estado, 0)
     crear num_td: i64 = scope_texto_nuevo(ctx)
     crear seguir: i64 = 1
-    
+
     // Leer todos los caracteres válidos de un número
     mientras seguir == 1 {
         si pos >= longitud {
@@ -199,10 +199,10 @@ laburo json_leer_numero(ctx: i64, td: i64, estado: i64): i64 {
             seguir = 0
         }
     }
-    
+
     lista_asignar_i64(estado, 0, pos)
     crear num_texto: texto = td_como_texto(num_td)
-    
+
     // 🆕 Decidir si es float o entero usando la función renombrada
     si json_texto_es_float(num_td) == 1 {
         // Es decimal: guardar como handle de texto (tipo 6)
@@ -455,6 +455,45 @@ laburo json_es_float(nodo: i64): i64 {
     si nodo == 0 { devolver 0 }
     si json_nodo_tipo(nodo) == 6 { devolver 1 }
     devolver 0
+}
+
+// ==========================================
+// 🆕 CONSTRUCTORES DE NODOS ESPECÍFICOS
+// ==========================================
+// Estas funciones son necesarias para que basedatos.fi pueda
+// construir nodos JSON desde la base de datos (conversión BD → JSON)
+
+laburo json_nodo_nulo_nuevo(ctx: i64): i64 {
+    devolver json_nodo_nuevo(ctx, 0, 0)
+}
+
+laburo json_nodo_bool_nuevo(ctx: i64, val: i64): i64 {
+    devolver json_nodo_nuevo(ctx, 1, val)
+}
+
+laburo json_nodo_int_nuevo(ctx: i64, val: i64): i64 {
+    devolver json_nodo_nuevo(ctx, 2, val)
+}
+
+// 🆕 Nodo float: el valor es un handle de texto con la representación
+laburo json_nodo_float_nuevo(ctx: i64, val_texto: texto): i64 {
+    crear td: i64 = scope_texto_nuevo(ctx)
+    td_agregar(td, val_texto)
+    devolver json_nodo_nuevo(ctx, 6, td)
+}
+
+laburo json_nodo_texto_nuevo(ctx: i64, val: texto): i64 {
+    crear td: i64 = scope_texto_nuevo(ctx)
+    td_agregar(td, val)
+    devolver json_nodo_nuevo(ctx, 3, td)
+}
+
+laburo json_nodo_array_nuevo(ctx: i64, lista: i64): i64 {
+    devolver json_nodo_nuevo(ctx, 4, lista)
+}
+
+laburo json_nodo_objeto_nuevo(ctx: i64, mapa: i64): i64 {
+    devolver json_nodo_nuevo(ctx, 5, mapa)
 }
 
 // ==========================================

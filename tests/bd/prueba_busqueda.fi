@@ -1,0 +1,93 @@
+// tests/bd/prueba_busqueda.fi
+// Prueba específica del bug de bd_buscar() corregido
+usar "basedatos"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de Búsqueda en BD ===")
+    crear ctx: i64 = scope_nuevo()
+
+    // Limpiar archivo previo
+    crear db: i64 = bd_abrir(ctx, "test_busqueda.json")
+    imprimir_texto("1. BD abierta")
+
+    // Insertar registros
+    crear reg1: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg1, "nombre", "Gerardo")
+    mapa_insertar_i64(reg1, "edad", 44)
+    bd_insertar(ctx, db, "usuarios", 1, reg1)
+
+    crear reg2: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg2, "nombre", "Ana")
+    mapa_insertar_i64(reg2, "edad", 28)
+    bd_insertar(ctx, db, "usuarios", 2, reg2)
+
+    crear reg3: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg3, "nombre", "Carlos")
+    mapa_insertar_i64(reg3, "edad", 35)
+    bd_insertar(ctx, db, "usuarios", 3, reg3)
+
+    crear reg4: i64 = scope_mapa_nuevo(ctx)
+    mapa_insertar_texto(reg4, "nombre", "Ana")
+    mapa_insertar_i64(reg4, "edad", 52)
+    bd_insertar(ctx, db, "usuarios", 4, reg4)
+
+    imprimir_texto("2. 4 usuarios insertados")
+
+    // Prueba 1: Buscar por texto "Ana" (debería encontrar 2)
+    crear res_ana: i64 = bd_buscar(ctx, db, "usuarios", "nombre", "Ana")
+    crear cant_ana: i64 = lista_longitud_i64(res_ana)
+    imprimir_texto("3. Buscar 'Ana' por nombre (esperado: 2):")
+    imprimir_i64(cant_ana)
+
+    // Prueba 2: Buscar por texto "Gerardo" (debería encontrar 1)
+    crear res_gerardo: i64 = bd_buscar(ctx, db, "usuarios", "nombre", "Gerardo")
+    crear cant_gerardo: i64 = lista_longitud_i64(res_gerardo)
+    imprimir_texto("4. Buscar 'Gerardo' por nombre (esperado: 1):")
+    imprimir_i64(cant_gerardo)
+
+    // Prueba 3: Buscar por texto "Carlos" (debería encontrar 1)
+    crear res_carlos: i64 = bd_buscar(ctx, db, "usuarios", "nombre", "Carlos")
+    crear cant_carlos: i64 = lista_longitud_i64(res_carlos)
+    imprimir_texto("5. Buscar 'Carlos' por nombre (esperado: 1):")
+    imprimir_i64(cant_carlos)
+
+    // Prueba 4: Buscar por texto inexistente (debería encontrar 0)
+    crear res_nadie: i64 = bd_buscar(ctx, db, "usuarios", "nombre", "Pedro")
+    crear cant_nadie: i64 = lista_longitud_i64(res_nadie)
+    imprimir_texto("6. Buscar 'Pedro' por nombre (esperado: 0):")
+    imprimir_i64(cant_nadie)
+
+    // Prueba 5: Buscar por valor i64 convertido a texto (edad 28)
+    crear res_edad28: i64 = bd_buscar(ctx, db, "usuarios", "edad", "28")
+    crear cant_edad28: i64 = lista_longitud_i64(res_edad28)
+    imprimir_texto("7. Buscar edad '28' como texto (esperado: 1):")
+    imprimir_i64(cant_edad28)
+
+    // Prueba 6: Buscar por valor i64 nativo (edad 28)
+    crear res_edad28_i64: i64 = bd_buscar_i64(ctx, db, "usuarios", "edad", 28)
+    crear cant_edad28_i64: i64 = lista_longitud_i64(res_edad28_i64)
+    imprimir_texto("8. Buscar edad 28 como i64 (esperado: 1):")
+    imprimir_i64(cant_edad28_i64)
+
+    // Prueba 7: Buscar edad 44 (debería encontrar 1: Gerardo)
+    crear res_edad44: i64 = bd_buscar_i64(ctx, db, "usuarios", "edad", 44)
+    crear cant_edad44: i64 = lista_longitud_i64(res_edad44)
+    imprimir_texto("9. Buscar edad 44 como i64 (esperado: 1):")
+    imprimir_i64(cant_edad44)
+
+    // Prueba 8: Buscar tabla inexistente
+    crear res_vacia: i64 = bd_buscar(ctx, db, "inexistentes", "nombre", "Ana")
+    crear cant_vacia: i64 = lista_longitud_i64(res_vacia)
+    imprimir_texto("10. Buscar en tabla inexistente (esperado: 0):")
+    imprimir_i64(cant_vacia)
+
+    // Guardar y cerrar
+    bd_guardar(ctx, db)
+    bd_cerrar(ctx, db)
+    imprimir_texto("11. BD guardada y cerrada")
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

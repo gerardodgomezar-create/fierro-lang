@@ -1,51 +1,129 @@
 // src/std/basedatos.fi
-// Base de Datos Nativa Fierro (V4 - JSON 100% Nativo)
-usar "archivos"
-usar "memoria"
-usar "mapa_i64"
-usar "json"
-
+// Base de Datos Nativa Fierro (V5.1 - Bug de búsqueda corregido)
+//
 // Estructura del handle DB:
-// [0] = handle del mapa principal
-// [1] = dirty flag
-// [2] = handle de texto con la ruta
+// [0] = handle del mapa principal (datos)
+// [1] = dirty flag (0=limpio, 1=modificado)
+// [2] = handle de texto con la ruta del archivo
+// [3] = handle de texto con JSON de backup (para transacciones)
+// [4] = flag de transacción activa (0=no, 1=sí)
+//
+// Uso básico:
+//   crear ctx: i64 = scope_nuevo()
+//   crear db: i64 = bd_abrir(ctx, "datos.json")
+//   bd_insertar(ctx, db, "usuarios", 1, registro)
+//   bd_guardar(ctx, db)
+//   libera(ctx)
+// ==========================================
+
+usar "json"
+usar "memoria"
+
+// ==========================================
+// 🔧 FUNCIONES AUXILIARES DE ARCHIVOS
+// ==========================================
+
+laburo bd_archivo_existe(ruta: texto): i64 {
+    devolver fs_existe(ruta)
+}
+
+laburo bd_archivo_leer(ruta: texto): texto {
+    devolver leer_archivo(ruta)
+}
+
+laburo bd_archivo_escribir(ruta: texto, contenido: texto): i64 {
+    devolver escribir_archivo(ruta, contenido)
+}
+
+// ==========================================
+// 🔧 FUNCIÓN AUXILIAR: Comparación de textos
+// ==========================================
+// En Fierro, "texto1 == texto2" compara handles (punteros), no contenido.
+// Esta función compara el contenido real de dos textos.
+// Algoritmo: misma longitud + uno contiene al otro = igualdad
+
+laburo bd_texto_igual(a: texto, b: texto): i64 {
+    crear len_a: i64 = longitud_texto(a)
+    crear len_b: i64 = longitud_texto(b)
+    // Si las longitudes son diferentes, no son iguales
+    si len_a != len_b {
+        devolver 0
+    }
+    // Si tienen la misma longitud y a contiene a b, son iguales
+    // (porque no puede haber una subcadena propia de la misma longitud)
+    crear td_a: i64 = td_desde_texto(a)
+    crear resultado: i64 = td_contiene(td_a, b)
+    td_liberar(td_a)
+    devolver resultado
+}
+
+// ==========================================
+// 🚀 APERTURA Y CIERRE
+// ==========================================
 
 laburo bd_abrir(ctx: i64, ruta: texto): i64 {
     crear db: i64 = scope_lista_nueva(ctx)
     crear datos: i64 = 0
-    
-    si archivo_existe(ruta) {
-        crear contenido: texto = archivo_leer(ruta)
+
+    si bd_archivo_existe(ruta) == 1 {
+        crear contenido: texto = bd_archivo_leer(ruta)
         crear nodo_raiz: i64 = json_parsear(ctx, contenido)
         datos = bd_nodo_a_datos(ctx, nodo_raiz)
     } sino {
         datos = scope_mapa_nuevo(ctx)
     }
-    
-    lista_agregar_i64(db, datos)
-    lista_agregar_i64(db, 0)
+
+    lista_agregar_i64(db, datos)           // [0] datos
+    lista_agregar_i64(db, 0)               // [1] dirty flag
     
     crear ruta_td: i64 = scope_texto_nuevo(ctx)
     td_agregar(ruta_td, ruta)
-    lista_agregar_i64(db, ruta_td)
+    lista_agregar_i64(db, ruta_td)         // [2] ruta
     
+    crear backup_td: i64 = scope_texto_nuevo(ctx)
+    lista_agregar_i64(db, backup_td)       // [3] backup (vacío inicialmente)
+    lista_agregar_i64(db, 0)               // [4] transacción activa
+
     devolver db
 }
+
+laburo bd_cerrar(ctx: i64, db: i64): vacio {
+    crear dirty: i64 = lista_obtener_i64(db, 1)
+    si dirty == 1 {
+        bd_guardar(ctx, db)
+    }
+    // libera(ctx) limpiará todo automáticamente
+    devolver nada
+}
+
+// ==========================================
+// 📝 OPERACIONES CRUD BÁSICAS
+// ==========================================
 
 laburo bd_insertar(ctx: i64, db: i64, tabla: texto, id: i64, registro: i64): vacio {
     crear datos: i64 = lista_obtener_i64(db, 0)
     crear tabla_handle: i64 = 0
-    
+
     si mapa_contiene(datos, tabla) {
         tabla_handle = mapa_obtener_i64(datos, tabla)
     } sino {
         tabla_handle = scope_mapa_i64_nuevo(ctx)
         mapa_insertar_i64(datos, tabla, tabla_handle)
     }
-    
+
     mapa_i64_insertar(tabla_handle, id, registro)
-    lista_asignar_i64(db, 1, 1)
+    lista_asignar_i64(db, 1, 1)  // marcar como dirty
     devolver nada
+}
+
+// ✅ CORREGIDO: Actualizar registro existente
+laburo bd_actualizar(ctx: i64, db: i64, tabla: texto, id: i64, registro: i64): i64 {
+    si bd_existe(db, tabla, id) == 0 {
+        devolver 0  // no existe
+    }
+    bd_eliminar(db, tabla, id)
+    bd_insertar(ctx, db, tabla, id, registro)
+    devolver 1  // actualizado
 }
 
 laburo bd_obtener(db: i64, tabla: texto, id: i64): i64 {
@@ -59,15 +137,29 @@ laburo bd_obtener(db: i64, tabla: texto, id: i64): i64 {
     devolver 0
 }
 
+// ✅ CORREGIDO: Verificar si existe un registro
+laburo bd_existe(db: i64, tabla: texto, id: i64): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        devolver mapa_i64_contiene(tabla_handle, id)
+    }
+    devolver 0
+}
+
 laburo bd_eliminar(db: i64, tabla: texto, id: i64): vacio {
     crear datos: i64 = lista_obtener_i64(db, 0)
     si mapa_contiene(datos, tabla) {
         crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
         mapa_i64_eliminar(tabla_handle, id)
-        lista_asignar_i64(db, 1, 1)
+        lista_asignar_i64(db, 1, 1)  // marcar como dirty
     }
     devolver nada
 }
+
+// ==========================================
+// 💾 PERSISTENCIA
+// ==========================================
 
 laburo bd_guardar(ctx: i64, db: i64): vacio {
     crear dirty: i64 = lista_obtener_i64(db, 1)
@@ -75,116 +167,408 @@ laburo bd_guardar(ctx: i64, db: i64): vacio {
         crear datos: i64 = lista_obtener_i64(db, 0)
         crear ruta_td: i64 = lista_obtener_i64(db, 2)
         crear ruta: texto = td_como_texto(ruta_td)
-        
+
         crear nodo_raiz: i64 = bd_datos_a_nodo(ctx, datos)
         crear json_texto: texto = json_serializar(ctx, nodo_raiz)
-        
-        archivo_escribir(ruta, json_texto)
-        lista_asignar_i64(db, 1, 0)
+
+        bd_archivo_escribir(ruta, json_texto)
+        lista_asignar_i64(db, 1, 0)  // marcar como limpio
     }
     devolver nada
 }
 
-// Conversión JSON → BD
+// 🆕 Forzar guardado incluso si no hay cambios
+laburo bd_guardar_forzado(ctx: i64, db: i64): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear ruta_td: i64 = lista_obtener_i64(db, 2)
+    crear ruta: texto = td_como_texto(ruta_td)
+
+    crear nodo_raiz: i64 = bd_datos_a_nodo(ctx, datos)
+    crear json_texto: texto = json_serializar(ctx, nodo_raiz)
+
+    bd_archivo_escribir(ruta, json_texto)
+    lista_asignar_i64(db, 1, 0)
+    devolver nada
+}
+
+// ==========================================
+// 🔍 CONSULTAS Y BÚSQUEDAS
+// ==========================================
+
+// 🆕 Contar registros en una tabla
+laburo bd_cantidad(db: i64, tabla: texto): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        devolver mapa_i64_tamano(tabla_handle)
+    }
+    devolver 0
+}
+
+// 🆕 Listar todas las tablas (devuelve lista de textos)
+laburo bd_listar_tablas(ctx: i64, db: i64): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear lista: i64 = scope_lista_nueva(ctx)
+    crear cant: i64 = mapa_tamano(datos)
+    crear i: i64 = 0
+
+    mientras i < cant {
+        crear nombre_ptr: i64 = mapa_clave_indice(datos, i)
+        crear nombre: texto = ptr_a_texto(nombre_ptr)
+        // Agregamos el texto a la lista como handle
+        crear td_nombre: i64 = td_desde_texto(nombre)
+        lista_agregar_i64(lista, td_nombre)
+        i = i + 1
+    }
+
+    devolver lista
+}
+
+// ✅ CORREGIDO: Buscar registros por campo y valor de TEXTO
+// Ahora usa bd_texto_igual() para comparar contenido real
+// y maneja tanto valores de tipo texto como i64 (convirtiéndolos a texto)
+laburo bd_buscar(ctx: i64, db: i64, tabla: texto, campo: texto, valor: texto): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear resultados: i64 = scope_lista_nueva(ctx)
+
+    si mapa_contiene(datos, tabla) == 0 {
+        devolver resultados
+    }
+
+    crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+    crear cant: i64 = mapa_i64_tamano(tabla_handle)
+    crear i: i64 = 0
+
+    mientras i < cant {
+        crear id: i64 = mapa_i64_clave_en(tabla_handle, i)
+        si id != -999999999999 {
+            crear registro: i64 = mapa_i64_valor_en(tabla_handle, i)
+            si mapa_contiene(registro, campo) {
+                // Verificar el tipo del valor en el registro
+                crear tipo_val: i64 = mapa_valor_tipo(registro, campo)
+                crear coincide: i64 = 0
+
+                si tipo_val == 1 {
+                    // Es texto: comparar contenido real
+                    crear val_encontrado: texto = mapa_obtener_texto(registro, campo)
+                    si bd_texto_igual(val_encontrado, valor) == 1 {
+                        coincide = 1
+                    }
+                }
+                si tipo_val == 0 {
+                    // Es i64: convertir a texto y comparar
+                    crear val_i64: i64 = mapa_obtener_i64(registro, campo)
+                    crear val_texto: texto = i64_a_texto(val_i64)
+                    si bd_texto_igual(val_texto, valor) == 1 {
+                        coincide = 1
+                    }
+                }
+
+                si coincide == 1 {
+                    lista_agregar_i64(resultados, id)
+                }
+            }
+        }
+        i = i + 1
+    }
+
+    devolver resultados
+}
+
+// 🆕 Buscar registros por campo y valor de tipo i64
+laburo bd_buscar_i64(ctx: i64, db: i64, tabla: texto, campo: texto, valor: i64): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear resultados: i64 = scope_lista_nueva(ctx)
+
+    si mapa_contiene(datos, tabla) == 0 {
+        devolver resultados
+    }
+
+    crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+    crear cant: i64 = mapa_i64_tamano(tabla_handle)
+    crear i: i64 = 0
+
+    mientras i < cant {
+        crear id: i64 = mapa_i64_clave_en(tabla_handle, i)
+        si id != -999999999999 {
+            crear registro: i64 = mapa_i64_valor_en(tabla_handle, i)
+            si mapa_contiene(registro, campo) {
+                crear tipo_val: i64 = mapa_valor_tipo(registro, campo)
+                si tipo_val == 0 {
+                    crear val_i64: i64 = mapa_obtener_i64(registro, campo)
+                    si val_i64 == valor {
+                        lista_agregar_i64(resultados, id)
+                    }
+                }
+            }
+        }
+        i = i + 1
+    }
+
+    devolver resultados
+}
+
+// ==========================================
+// 🗂️ GESTIÓN DE TABLAS
+// ==========================================
+
+// 🆕 Vaciar todos los registros de una tabla
+laburo bd_vaciar_tabla(ctx: i64, db: i64, tabla: texto): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla)
+        mapa_i64_vaciar(tabla_handle)
+        lista_asignar_i64(db, 1, 1)
+    }
+    devolver nada
+}
+
+// 🆕 Eliminar tabla completa
+laburo bd_eliminar_tabla(db: i64, tabla: texto): vacio {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla) {
+        mapa_eliminar(datos, tabla)
+        lista_asignar_i64(db, 1, 1)
+    }
+    devolver nada
+}
+
+// 🆕 Renombrar tabla
+laburo bd_renombrar_tabla(ctx: i64, db: i64, tabla_vieja: texto, tabla_nueva: texto): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla_vieja) == 0 {
+        devolver 0  // no existe
+    }
+    si mapa_contiene(datos, tabla_nueva) == 1 {
+        devolver 0  // ya existe
+    }
+
+    crear tabla_handle: i64 = mapa_obtener_i64(datos, tabla_vieja)
+    mapa_insertar_i64(datos, tabla_nueva, tabla_handle)
+    mapa_eliminar(datos, tabla_vieja)
+    lista_asignar_i64(db, 1, 1)
+    devolver 1
+}
+
+// 🆕 Copiar tabla
+laburo bd_copiar_tabla(ctx: i64, db: i64, tabla_origen: texto, tabla_destino: texto): i64 {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    si mapa_contiene(datos, tabla_origen) == 0 {
+        devolver 0
+    }
+
+    crear tabla_origen_handle: i64 = mapa_obtener_i64(datos, tabla_origen)
+    crear tabla_destino_handle: i64 = scope_mapa_i64_nuevo(ctx)
+    
+    // Copiar todos los registros
+    crear cant: i64 = mapa_i64_tamano(tabla_origen_handle)
+    crear i: i64 = 0
+    mientras i < cant {
+        crear id: i64 = mapa_i64_clave_en(tabla_origen_handle, i)
+        si id != -999999999999 {
+            crear registro: i64 = mapa_i64_valor_en(tabla_origen_handle, i)
+            mapa_i64_insertar(tabla_destino_handle, id, registro)
+        }
+        i = i + 1
+    }
+
+    mapa_insertar_i64(datos, tabla_destino, tabla_destino_handle)
+    lista_asignar_i64(db, 1, 1)
+    devolver 1
+}
+
+// ==========================================
+// 🔄 TRANSACCIONES
+// ==========================================
+
+// 🆕 Iniciar transacción
+laburo bd_transaccion_inicio(ctx: i64, db: i64): vacio {
+    crear transactiva: i64 = lista_obtener_i64(db, 4)
+    si transactiva == 1 {
+        devolver nada  // ya hay una transacción activa
+    }
+
+    // Guardar estado actual como backup
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear nodo_raiz: i64 = bd_datos_a_nodo(ctx, datos)
+    crear json_backup: texto = json_serializar(ctx, nodo_raiz)
+    
+    crear backup_td: i64 = lista_obtener_i64(db, 3)
+    td_agregar(backup_td, json_backup)
+    
+    lista_asignar_i64(db, 4, 1)  // marcar transacción activa
+    devolver nada
+}
+
+// 🆕 Confirmar transacción
+laburo bd_transaccion_confirmar(db: i64): vacio {
+    crear transactiva: i64 = lista_obtener_i64(db, 4)
+    si transactiva == 1 {
+        lista_asignar_i64(db, 4, 0)  // desmarcar transacción
+    }
+    devolver nada
+}
+
+// 🆕 Revertir transacción
+laburo bd_transaccion_revertir(ctx: i64, db: i64): vacio {
+    crear transactiva: i64 = lista_obtener_i64(db, 4)
+    si transactiva == 0 {
+        devolver nada  // no hay transacción activa
+    }
+
+    // Restaurar desde backup
+    crear backup_td: i64 = lista_obtener_i64(db, 3)
+    crear json_backup: texto = td_como_texto(backup_td)
+    
+    crear nodo_raiz: i64 = json_parsear(ctx, json_backup)
+    crear datos_restaurados: i64 = bd_nodo_a_datos(ctx, nodo_raiz)
+    
+    lista_asignar_i64(db, 0, datos_restaurados)
+    lista_asignar_i64(db, 1, 1)  // marcar como dirty para guardar
+    lista_asignar_i64(db, 4, 0)  // desmarcar transacción
+    
+    devolver nada
+}
+
+// ==========================================
+// 📊 EXPORTAR/IMPORTAR
+// ==========================================
+
+// 🆕 Exportar BD a JSON
+laburo bd_exportar_json(ctx: i64, db: i64): texto {
+    crear datos: i64 = lista_obtener_i64(db, 0)
+    crear nodo_raiz: i64 = bd_datos_a_nodo(ctx, datos)
+    devolver json_serializar(ctx, nodo_raiz)
+}
+
+// 🆕 Importar desde JSON
+laburo bd_importar_json(ctx: i64, db: i64, json_texto: texto): vacio {
+    crear nodo_raiz: i64 = json_parsear(ctx, json_texto)
+    crear datos_nuevos: i64 = bd_nodo_a_datos(ctx, nodo_raiz)
+    lista_asignar_i64(db, 0, datos_nuevos)
+    lista_asignar_i64(db, 1, 1)  // marcar como dirty
+    devolver nada
+}
+
+// ==========================================
+// 🔄 CONVERSIÓN JSON → BD
+// ==========================================
+
 laburo bd_nodo_a_registro(ctx: i64, nodo_reg: i64): i64 {
     crear registro: i64 = scope_mapa_nuevo(ctx)
     crear mapa_nodo: i64 = json_nodo_valor(nodo_reg)
     crear cant: i64 = mapa_tamano(mapa_nodo)
     crear i: i64 = 0
-    
+
     mientras i < cant {
         crear campo_ptr: i64 = mapa_clave_indice(mapa_nodo, i)
         crear campo: texto = ptr_a_texto(campo_ptr)
         crear nodo_val: i64 = mapa_valor_i64_indice(mapa_nodo, i)
         crear tipo_val: i64 = json_nodo_tipo(nodo_val)
-        
+
         si tipo_val == 3 {
+            // Texto
             crear val: texto = json_como_texto(nodo_val)
             mapa_insertar_texto(registro, campo, val)
         }
         si tipo_val == 2 {
+            // Entero
             crear val: i64 = json_como_i64(nodo_val)
             mapa_insertar_i64(registro, campo, val)
         }
         si tipo_val == 1 {
+            // Booleano (guardado como i64: 0 o 1)
             crear val: i64 = json_como_bool(nodo_val)
             mapa_insertar_i64(registro, campo, val)
         }
-        
+        // 🆕 Tipo 6: Float (guardado como texto)
+        si tipo_val == 6 {
+            crear val: texto = json_como_f64(nodo_val)
+            mapa_insertar_texto(registro, campo, val)
+        }
+        // Tipo 0: Null (ignorado)
+        // Tipo 4: Array (no soportado aún en registros)
+        // Tipo 5: Objeto anidado (no soportado aún en registros)
+
         i = i + 1
     }
-    
+
     devolver registro
 }
 
 laburo bd_nodo_a_datos(ctx: i64, nodo_raiz: i64): i64 {
     crear datos: i64 = scope_mapa_nuevo(ctx)
-    
+
     si json_es_objeto(nodo_raiz) == 0 {
         devolver datos
     }
-    
+
     crear mapa_raiz: i64 = json_nodo_valor(nodo_raiz)
     crear cant_tablas: i64 = mapa_tamano(mapa_raiz)
     crear i: i64 = 0
-    
+
     mientras i < cant_tablas {
         crear nombre_ptr: i64 = mapa_clave_indice(mapa_raiz, i)
         crear nombre: texto = ptr_a_texto(nombre_ptr)
         crear nodo_tabla: i64 = mapa_valor_i64_indice(mapa_raiz, i)
-        
+
         crear tabla: i64 = scope_mapa_i64_nuevo(ctx)
-        
+
         si json_es_objeto(nodo_tabla) == 1 {
             crear mapa_tabla: i64 = json_nodo_valor(nodo_tabla)
             crear cant_regs: i64 = mapa_tamano(mapa_tabla)
             crear j: i64 = 0
-            
+
             mientras j < cant_regs {
                 crear id_ptr: i64 = mapa_clave_indice(mapa_tabla, j)
                 crear id_str: texto = ptr_a_texto(id_ptr)
                 crear id: i64 = texto_a_i64(id_str)
                 crear nodo_reg: i64 = mapa_valor_i64_indice(mapa_tabla, j)
-                
+
                 crear registro: i64 = bd_nodo_a_registro(ctx, nodo_reg)
                 mapa_i64_insertar(tabla, id, registro)
-                
+
                 j = j + 1
             }
         }
-        
+
         mapa_insertar_i64(datos, nombre, tabla)
         i = i + 1
     }
-    
+
     devolver datos
 }
 
-// Conversión BD → JSON
+// ==========================================
+// 🔄 CONVERSIÓN BD → JSON
+// ==========================================
+
 laburo bd_registro_a_nodo(ctx: i64, registro: i64): i64 {
     crear mapa_reg: i64 = scope_mapa_nuevo(ctx)
     crear cant: i64 = mapa_tamano(registro)
     crear i: i64 = 0
-    
+
     mientras i < cant {
         crear campo_ptr: i64 = mapa_clave_indice(registro, i)
         crear campo: texto = ptr_a_texto(campo_ptr)
         crear tipo_val: i64 = mapa_valor_tipo(registro, campo)
-        
+
         si tipo_val == 0 {
+            // Valor i64
             crear val: i64 = mapa_obtener_i64(registro, campo)
             crear nodo_val: i64 = json_nodo_int_nuevo(ctx, val)
             mapa_insertar_i64(mapa_reg, campo, nodo_val)
         }
         si tipo_val == 1 {
+            // Valor texto
             crear val: texto = mapa_obtener_texto(registro, campo)
             crear nodo_val: i64 = json_nodo_texto_nuevo(ctx, val)
             mapa_insertar_i64(mapa_reg, campo, nodo_val)
         }
-        
+
         i = i + 1
     }
-    
+
     devolver json_nodo_objeto_nuevo(ctx, mapa_reg)
 }
 
@@ -192,34 +576,34 @@ laburo bd_datos_a_nodo(ctx: i64, datos: i64): i64 {
     crear mapa_raiz: i64 = scope_mapa_nuevo(ctx)
     crear cant_tablas: i64 = mapa_tamano(datos)
     crear i: i64 = 0
-    
+
     mientras i < cant_tablas {
         crear nombre_ptr: i64 = mapa_clave_indice(datos, i)
         crear nombre: texto = ptr_a_texto(nombre_ptr)
         crear tabla: i64 = mapa_obtener_i64(datos, nombre)
-        
+
         crear mapa_tabla: i64 = scope_mapa_nuevo(ctx)
         crear cant_regs: i64 = mapa_i64_tamano(tabla)
         crear j: i64 = 0
-        
+
         mientras j < cant_regs {
             crear id: i64 = mapa_i64_clave_en(tabla, j)
-            
+
             si id != -999999999999 {
                 crear registro: i64 = mapa_i64_valor_en(tabla, j)
                 crear nodo_reg: i64 = bd_registro_a_nodo(ctx, registro)
                 crear id_str: texto = i64_a_texto(id)
                 mapa_insertar_i64(mapa_tabla, id_str, nodo_reg)
             }
-            
+
             j = j + 1
         }
-        
+
         crear nodo_tabla: i64 = json_nodo_objeto_nuevo(ctx, mapa_tabla)
         mapa_insertar_i64(mapa_raiz, nombre, nodo_tabla)
-        
+
         i = i + 1
     }
-    
+
     devolver json_nodo_objeto_nuevo(ctx, mapa_raiz)
 }
