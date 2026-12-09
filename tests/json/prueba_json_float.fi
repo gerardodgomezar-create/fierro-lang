@@ -1,0 +1,73 @@
+// tests/json/prueba_json_float.fi
+// Prueba de soporte para números decimales (f64) en el parser JSON nativo
+usar "json"
+usar "memoria"
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba JSON con Decimales (f64) ===")
+    crear ctx: i64 = scope_nuevo()
+
+    // JSON con enteros, decimales, notación científica y negativos
+    crear json_entrada: texto = "{\"pi\": 3.14159, \"precio\": 19.99, \"edad\": 44, \"cientifico\": 1.5e10, \"negativo\": -2.5, \"lista\": [1, 2.5, 3]}"
+    
+    imprimir_texto("1. JSON de entrada:")
+    imprimir_texto(json_entrada)
+
+    // Parsear
+    crear nodo: i64 = json_parsear(ctx, json_entrada)
+    
+    // Verificar tipos
+    crear pi_nodo: i64 = json_obtener_nodo(nodo, "pi")
+    crear pi_tipo: i64 = json_nodo_tipo(pi_nodo)
+    imprimir_texto("2. Tipo de 'pi' (esperado 6=float):")
+    imprimir_i64(pi_tipo)
+
+    crear precio_nodo: i64 = json_obtener_nodo(nodo, "precio")
+    crear precio_tipo: i64 = json_nodo_tipo(precio_nodo)
+    imprimir_texto("3. Tipo de 'precio' (esperado 6=float):")
+    imprimir_i64(precio_tipo)
+
+    crear edad_nodo: i64 = json_obtener_nodo(nodo, "edad")
+    crear edad_tipo: i64 = json_nodo_tipo(edad_nodo)
+    imprimir_texto("4. Tipo de 'edad' (esperado 2=int):")
+    imprimir_i64(edad_tipo)
+
+    // Acceder a valores
+    crear pi_texto: texto = json_obtener_f64(nodo, "pi")
+    imprimir_texto("5. Valor de 'pi':")
+    imprimir_texto(pi_texto)
+
+    crear precio_texto: texto = json_obtener_f64(nodo, "precio")
+    imprimir_texto("6. Valor de 'precio':")
+    imprimir_texto(precio_texto)
+
+    crear edad: i64 = json_obtener_i64(nodo, "edad")
+    imprimir_texto("7. Valor de 'edad' (entero):")
+    imprimir_i64(edad)
+
+    crear cientifico_texto: texto = json_obtener_f64(nodo, "cientifico")
+    imprimir_texto("8. Valor de 'cientifico':")
+    imprimir_texto(cientifico_texto)
+
+    crear negativo_texto: texto = json_obtener_f64(nodo, "negativo")
+    imprimir_texto("9. Valor de 'negativo':")
+    imprimir_texto(negativo_texto)
+
+    // Serializar de vuelta
+    crear json_salida: texto = json_serializar(ctx, nodo)
+    imprimir_texto("10. JSON serializado de vuelta:")
+    imprimir_texto(json_salida)
+
+    // Verificar que el tipo float se detecta correctamente
+    crear es_pi_float: i64 = json_es_float(pi_nodo)
+    imprimir_texto("11. ¿'pi' es float? (esperado 1):")
+    imprimir_i64(es_pi_float)
+
+    crear es_edad_float: i64 = json_es_float(edad_nodo)
+    imprimir_texto("12. ¿'edad' es float? (esperado 0):")
+    imprimir_i64(es_edad_float)
+
+    imprimir_texto("=== Fin ===")
+    libera(ctx)
+    memoria_reporte()
+}

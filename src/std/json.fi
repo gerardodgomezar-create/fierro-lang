@@ -1,16 +1,23 @@
 // src/std/json.fi
 // Parser y Serializador JSON 100% Fierro Nativo
+// Soporta: nulo, booleano, entero (i64), decimal (f64), texto, array, objeto
 usar "memoria"
 
-// Tipos JSON
+// ==========================================
+// 🏷️ TIPOS JSON
+// ==========================================
 laburo json_tipo_nulo(): i64 { devolver 0 }
 laburo json_tipo_bool(): i64 { devolver 1 }
 laburo json_tipo_int(): i64 { devolver 2 }
 laburo json_tipo_texto(): i64 { devolver 3 }
 laburo json_tipo_array(): i64 { devolver 4 }
 laburo json_tipo_object(): i64 { devolver 5 }
+laburo json_tipo_float(): i64 { devolver 6 }  // 🆕 Decimal (f64)
 
-// Constructor de nodos
+// ==========================================
+// 🏗️ CONSTRUCTOR Y ACCESORES DE NODOS
+// ==========================================
+
 laburo json_nodo_nuevo(ctx: i64, tipo: i64, valor: i64): i64 {
     crear nodo: i64 = scope_lista_nueva(ctx)
     lista_agregar_i64(nodo, tipo)
@@ -27,7 +34,7 @@ laburo json_nodo_valor(nodo: i64): i64 {
 }
 
 // ==========================================
-// 🔄 CONVERSIONES (DECLARADAS PRIMERO)
+// 🔄 CONVERSIONES DE NODO A VALOR
 // ==========================================
 
 laburo json_como_texto(nodo: i64): texto {
@@ -52,6 +59,23 @@ laburo json_como_i64(nodo: i64): i64 {
     devolver 0
 }
 
+// 🆕 Conversión a decimal (f64) - devuelve el texto del número
+laburo json_como_f64(nodo: i64): texto {
+    si nodo == 0 { devolver "0.0" }
+    crear tipo: i64 = json_nodo_tipo(nodo)
+    si tipo == 6 {
+        // El valor es un handle de texto con la representación del float
+        crear handle: i64 = json_nodo_valor(nodo)
+        devolver td_como_texto(handle)
+    }
+    si tipo == 2 {
+        // Convertir entero a texto decimal
+        crear val: i64 = json_nodo_valor(nodo)
+        devolver i64_a_texto(val)
+    }
+    devolver "0.0"
+}
+
 laburo json_como_bool(nodo: i64): i64 {
     si nodo == 0 { devolver 0 }
     crear tipo: i64 = json_nodo_tipo(nodo)
@@ -62,7 +86,7 @@ laburo json_como_bool(nodo: i64): i64 {
 }
 
 // ==========================================
-// 🛠️ FUNCIONES AUXILIARES
+// 🛠️ FUNCIONES AUXILIARES DE PARSING
 // ==========================================
 
 laburo json_es_espacio(c: i64): i64 {
@@ -76,6 +100,32 @@ laburo json_es_espacio(c: i64): i64 {
 laburo json_es_digito(c: i64): i64 {
     si c >= 48 {
         si c <= 57 { devolver 1 }
+    }
+    devolver 0
+}
+
+// 🆕 Detecta caracteres válidos en números (dígitos, punto, e, E, +, -)
+laburo json_es_char_numero(c: i64): i64 {
+    si json_es_digito(c) == 1 { devolver 1 }
+    si c == 46 { devolver 1 }  // punto '.'
+    si c == 101 { devolver 1 } // 'e'
+    si c == 69 { devolver 1 }  // 'E'
+    si c == 43 { devolver 1 }  // '+'
+    si c == 45 { devolver 1 }  // '-'
+    devolver 0
+}
+
+// 🆕 Detecta si el texto del número contiene parte decimal o científica
+// ✅ RENOMBRADO a json_texto_es_float para evitar colisión
+laburo json_texto_es_float(num_td: i64): i64 {
+    crear len: i64 = td_longitud(num_td)
+    crear i: i64 = 0
+    mientras i < len {
+        crear c: i64 = td_obtener_char(num_td, i)
+        si c == 46 { devolver 1 }  // punto
+        si c == 101 { devolver 1 } // e
+        si c == 69 { devolver 1 }  // E
+        i = i + 1
     }
     devolver 0
 }
@@ -95,7 +145,7 @@ laburo json_saltar_espacios(td: i64, estado: i64): vacio {
 }
 
 // ==========================================
-// 📝 PARSERS BÁSICOS
+// 📝 PARSERS DE VALORES BÁSICOS
 // ==========================================
 
 laburo json_leer_string(ctx: i64, td: i64, estado: i64): i64 {
@@ -129,34 +179,40 @@ laburo json_leer_string(ctx: i64, td: i64, estado: i64): i64 {
     devolver json_nodo_nuevo(ctx, 3, resultado)
 }
 
+// 🔄 REESCRITO: Soporta enteros y decimales (f64)
 laburo json_leer_numero(ctx: i64, td: i64, estado: i64): i64 {
     crear longitud: i64 = td_longitud(td)
     crear pos: i64 = lista_obtener_i64(estado, 0)
     crear num_td: i64 = scope_texto_nuevo(ctx)
     crear seguir: i64 = 1
+    
+    // Leer todos los caracteres válidos de un número
     mientras seguir == 1 {
         si pos >= longitud {
             romper
         }
         crear c: i64 = td_obtener_char(td, pos)
-        si json_es_digito(c) == 1 {
+        si json_es_char_numero(c) == 1 {
             td_agregar_char(num_td, c)
             pos = pos + 1
-        }
-        si json_es_digito(c) == 0 {
-            si c == 45 {
-                td_agregar_char(num_td, c)
-                pos = pos + 1
-            }
-            si c != 45 {
-                seguir = 0
-            }
+        } sino {
+            seguir = 0
         }
     }
+    
     lista_asignar_i64(estado, 0, pos)
     crear num_texto: texto = td_como_texto(num_td)
-    crear num_i64: i64 = texto_a_i64(num_texto)
-    devolver json_nodo_nuevo(ctx, 2, num_i64)
+    
+    // 🆕 Decidir si es float o entero usando la función renombrada
+    si json_texto_es_float(num_td) == 1 {
+        // Es decimal: guardar como handle de texto (tipo 6)
+        // El texto ya tiene la representación correcta del float
+        devolver json_nodo_nuevo(ctx, 6, num_td)
+    } sino {
+        // Es entero: convertir a i64 (tipo 2)
+        crear num_i64: i64 = texto_a_i64(num_texto)
+        devolver json_nodo_nuevo(ctx, 2, num_i64)
+    }
 }
 
 laburo json_leer_true(ctx: i64, td: i64, estado: i64): i64 {
@@ -341,6 +397,12 @@ laburo json_obtener_i64(nodo: i64, clave: texto): i64 {
     devolver json_como_i64(hijo)
 }
 
+// 🆕 Acceso directo a valores decimales
+laburo json_obtener_f64(nodo: i64, clave: texto): texto {
+    crear hijo: i64 = json_obtener_nodo(nodo, clave)
+    devolver json_como_f64(hijo)
+}
+
 laburo json_obtener_bool(nodo: i64, clave: texto): i64 {
     crear hijo: i64 = json_obtener_nodo(nodo, clave)
     devolver json_como_bool(hijo)
@@ -385,6 +447,13 @@ laburo json_es_array(nodo: i64): i64 {
 laburo json_es_objeto(nodo: i64): i64 {
     si nodo == 0 { devolver 0 }
     si json_nodo_tipo(nodo) == 5 { devolver 1 }
+    devolver 0
+}
+
+// 🆕 Detectar tipo float (pública)
+laburo json_es_float(nodo: i64): i64 {
+    si nodo == 0 { devolver 0 }
+    si json_nodo_tipo(nodo) == 6 { devolver 1 }
     devolver 0
 }
 
@@ -445,6 +514,12 @@ laburo json_nodo_a_texto_en(nodo: i64, td: i64): vacio {
         crear val: i64 = json_nodo_valor(nodo)
         td_agregar(td, i64_a_texto(val))
     }
+    // 🆕 Tipo 6: decimal (float) - el valor es un handle de texto
+    si tipo == 6 {
+        crear handle: i64 = json_nodo_valor(nodo)
+        crear val_texto: texto = td_como_texto(handle)
+        td_agregar(td, val_texto)
+    }
     si tipo == 3 {
         td_agregar(td, "\"")
         crear val: texto = json_como_texto(nodo)
@@ -492,13 +567,13 @@ laburo json_nodo_a_texto_en(nodo: i64, td: i64): vacio {
     devolver nada
 }
 
-// ✅ CORREGIDO: Usa scope_texto_nuevo(ctx) y no libera manualmente
-// Renombrado a json_serializar para evitar colisión con builtin C
+// ==========================================
+// 🚀 FUNCIÓN PÚBLICA DE SERIALIZACIÓN
+// ==========================================
+
 laburo json_serializar(ctx: i64, nodo: i64): texto {
     crear td: i64 = scope_texto_nuevo(ctx)
     json_nodo_a_texto_en(nodo, td)
     crear resultado: texto = td_como_texto(td)
-    // ❌ NO liberar aquí: td_liberar(td)
-    // libera(ctx) lo hará automáticamente
     devolver resultado
 }
