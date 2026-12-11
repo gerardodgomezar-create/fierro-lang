@@ -1,0 +1,21 @@
+laburo dividir_seguro(a: i64, b: i64): quizas<i64> {
+    si b == 0 {
+        devolver nada
+    }
+    devolver a / b
+}
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de ? en expresion compleja ===")
+
+    intentar {
+        // El test definitivo: ? dentro de una operación binaria
+        crear x: i64 = dividir_seguro(10, 0)? + 1
+        imprimir_texto("   ❌ Esto no deberia ejecutarse")
+        imprimir_i64(x)
+    } atrapar err: vacio {
+        imprimir_texto("   ✅ Error atrapado correctamente (vacio)")
+    }
+
+    imprimir_texto("=== Fin de la prueba ===")
+}

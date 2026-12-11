@@ -8,11 +8,11 @@ pub enum Token {
     Laburo, Externo, Si, Sino, Mientras, Desde, Hasta, Decime, Devolver, Crear, Usar, Estructura,
     Intentar, Atrapar, Lanzar, Quizas, Nada, Segun, Flecha, Otro,
     Para, Cada, En, LaburoAnonimo, Probar, Afirmar,
-    // 🆕 Control de flujo de bucles
     Romper, Continuar,
     // Tipos de datos
     TipoI32, TipoI64, TipoU64, TipoF32, TipoF64, TipoTexto, TipoVacio,
-    TipoBooleano, // 🆕 Tipo booleano nativo
+    // 🆕 Tipo booleano nativo
+    TipoBooleano,
     // 🆕 Literales y operadores lógicos en español
     Verdadero, Falso,
     Y, O, No,
@@ -25,10 +25,12 @@ pub enum Token {
     Ampersand, Pipe, Caret, Tilde,
     DobleMenorQue, DobleMayorQue,
     TripleMenorQue, TripleMayorQue,
+    // 🆕 Operador de propagación de errores
+    Interrogacion,
 }
 
 #[derive(Debug, Clone)]
-#[allow(dead_code)] // 🛡️ Silencia la advertencia de campos no leídos (preparado para reportes de error futuros)
+#[allow(dead_code)]
 pub struct TokenConPos {
     pub token: Token,
     pub linea: usize,
@@ -119,12 +121,10 @@ impl Lexer {
                 "quizas" => Token::Quizas, "nada" => Token::Nada, "segun" => Token::Segun, "otro" => Token::Otro,
                 "para" => Token::Para, "cada" => Token::Cada, "en" => Token::En, "laburo_anonimo" => Token::LaburoAnonimo,
                 "probar" => Token::Probar, "afirmar" => Token::Afirmar,
-                // 🆕 Control de flujo de bucles
                 "romper" => Token::Romper, "continuar" => Token::Continuar,
-                // Tipos de datos
                 "i32" => Token::TipoI32, "i64" => Token::TipoI64, "u64" => Token::TipoU64,
                 "f32" => Token::TipoF32, "f64" => Token::TipoF64, "texto" => Token::TipoTexto, "vacio" => Token::TipoVacio,
-                // 🆕 Tipos y literales booleanos + operadores lógicos en español
+                // 🆕 Tipo booleano y literales
                 "booleano" => Token::TipoBooleano,
                 "verdadero" => Token::Verdadero,
                 "falso" => Token::Falso,
@@ -155,7 +155,6 @@ impl Lexer {
             if es_flotante { return Some(Token::NumeroFlotante(num_str.parse().unwrap_or(0.0))); }
             return Some(Token::NumeroEntero(num_str.parse().unwrap_or(0)));
         }
-        // 🛡️ BLINDADO: Soporte completo para secuencias de escape en strings
         if c == '"' {
             self.avanzar();
             let mut texto = String::new();
@@ -209,7 +208,7 @@ impl Lexer {
             self.avanzar(); self.avanzar();
             return Some(Token::Diferente);
         }
-        if !['=', '>', '<', '+', '-', '*', '/', '%', '(', ')', '{', '}', '[', ']', ',', ':', '.', '&', '|', '^', '~', '!'].contains(&c) {
+        if !['=', '>', '<', '+', '-', '*', '/', '%', '(', ')', '{', '}', '[', ']', ',', ':', '.', '&', '|', '^', '~', '!', '?'].contains(&c) {
             eprintln!("⚠️ Advertencia: Carácter ignorado '{}' en línea {}, columna {}", c, self.linea, self.columna);
             self.avanzar();
             return None;
@@ -249,6 +248,7 @@ impl Lexer {
             '|' => Token::Pipe,
             '^' => Token::Caret,
             '~' => Token::Tilde,
+            '?' => Token::Interrogacion,
             _ => unreachable!(),
         })
     }

@@ -6,7 +6,7 @@
 // tipos de datos, expresiones y sentencias.
 // Todo en español latino nativo.
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)] // 🛡️ Silencia la advertencia de 'ArregloFijo' (feature futura)
+#[allow(dead_code)]
 pub enum TipoDato {
     I32,
     I64,
@@ -15,11 +15,19 @@ pub enum TipoDato {
     F64,
     Texto,
     Vacio,
-    Booleano,          // 🆕 Tipo booleano nativo (verdadero/falso)
+    Booleano,
     Personalizado(String),
     Opcional(Box<TipoDato>),
     Lista(Box<TipoDato>),
     ArregloFijo(Box<TipoDato>, usize),
+}
+
+// 🆕 Estructura para atrapadores tipados (manejo de errores)
+#[derive(Debug, Clone)]
+pub struct Atrapador {
+    pub variable: String,
+    pub tipo: TipoDato,
+    pub cuerpo: Vec<StmtAST>,
 }
 
 #[derive(Debug, Clone)]
@@ -27,16 +35,14 @@ pub enum ExprAST {
     Entero(i64),
     Flotante(f64),
     Texto(String),
-    Booleano(bool),    // 🆕 Literal booleano (verdadero/falso)
+    Booleano(bool),
     Identificador(String),
     Binaria {
         izq: Box<ExprAST>,
         op: String,
         der: Box<ExprAST>,
     },
-    // 🛡️ Operador bitwise NOT (~)
     NoBitwise(Box<ExprAST>),
-    // 🆕 Negación aritmética unaria (-x)
     Negacion(Box<ExprAST>),
     LlamadaFuncion {
         nombre: String,
@@ -57,6 +63,8 @@ pub enum ExprAST {
         tipo_retorno: TipoDato,
         cuerpo: Vec<StmtAST>,
     },
+    // 🆕 Operador de propagación de errores (?)
+    Propagar(Box<ExprAST>),
 }
 
 #[derive(Debug, Clone)]
@@ -107,9 +115,10 @@ pub enum StmtAST {
         casos: Vec<(ExprAST, Vec<StmtAST>)>,
         default: Option<(ExprAST, Vec<StmtAST>)>,
     },
+    // 🆕 Intentar con múltiples atrapadores tipados
     Intentar {
         cuerpo: Vec<StmtAST>,
-        atrapador: Vec<StmtAST>,
+        atrapadores: Vec<Atrapador>,
     },
     Lanzar(ExprAST),
     Funcion {
@@ -132,7 +141,6 @@ pub enum StmtAST {
         cuerpo: Vec<StmtAST>,
     },
     Afirmar(ExprAST),
-    // 🆕 Control de flujo de bucles
     Romper,
     Continuar,
 }

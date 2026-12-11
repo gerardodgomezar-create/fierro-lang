@@ -1,0 +1,15 @@
+laburo dividir_seguro(a: i64, b: i64): quizas<i64> {
+    si b == 0 {
+        devolver nada
+    }
+    devolver a / b
+}
+
+laburo inicio(): vacio {
+    intentar {
+        crear r: i64 = dividir_seguro(10, 2)?
+        imprimir_i64(r)
+    } atrapar err: texto {
+        imprimir_texto(err)
+    }
+}

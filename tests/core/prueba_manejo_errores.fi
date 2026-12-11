@@ -1,0 +1,46 @@
+laburo dividir(a: i64, b: i64): i64 {
+    si b == 0 {
+        lanzar "No se puede dividir por cero"
+        devolver 0
+    }
+    devolver a / b
+}
+
+laburo validar_edad(edad: i64): i64 {
+    si edad < 0 {
+        lanzar -1
+        devolver 0
+    }
+    devolver edad
+}
+
+laburo inicio(): vacio {
+    intentar {
+        crear resultado: i64 = dividir(10, 0)
+    } atrapar err: texto {
+        imprimir_texto(err)
+    }
+
+    intentar {
+        crear resultado: i64 = dividir(10, 2)
+        imprimir_i64(resultado)
+    } atrapar err: texto {
+        imprimir_texto("X No deberia haber error")
+    }
+
+    intentar {
+        crear edad: i64 = validar_edad(-5)
+    } atrapar err: texto {
+        imprimir_texto("X No deberia ser error de texto")
+    } atrapar err: i64 {
+        imprimir_i64(err)
+    }
+
+    intentar {
+        crear x: i64 = dividir(10, 0)
+    } atrapar err: texto {
+        imprimir_texto("OK Error manejado")
+    }
+    
+    imprimir_i64(999)
+}

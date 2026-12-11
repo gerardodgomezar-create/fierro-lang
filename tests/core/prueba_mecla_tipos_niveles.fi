@@ -1,0 +1,40 @@
+laburo nivel_profundo(): i64 {
+    lanzar "Error de texto profundo"
+    devolver 0
+}
+
+laburo nivel_medio(): i64 {
+    intentar {
+        crear x: i64 = nivel_profundo()
+        devolver x
+    } atrapar err: texto {
+        imprimir_texto("Nivel medio atrapo error de texto: ")
+        imprimir_texto(err)
+        lanzar 42.5
+        devolver 0
+    }
+}
+
+laburo nivel_superior(): i64 {
+    intentar {
+        crear x: i64 = nivel_medio()
+        devolver x
+    } atrapar err: i64 {
+        imprimir_texto("Nivel superior no deberia atrapar i64 aqui")
+        devolver 0
+    } atrapar err: f64 {
+        imprimir_texto("Nivel superior atrapo error flotante: ")
+        imprimir_f64(err)
+        devolver 999
+    }
+}
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de mezcla de tipos en diferentes niveles ===")
+
+    crear resultado: i64 = nivel_superior()
+    imprimir_texto("Resultado final: ")
+    imprimir_i64(resultado)
+
+    imprimir_texto("=== Fin de prueba ===")
+}

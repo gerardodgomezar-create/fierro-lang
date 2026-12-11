@@ -1,0 +1,33 @@
+laburo funcion_interna(): i64 {
+    lanzar "Error interno"
+    devolver 0
+}
+
+laburo funcion_externa(): i64 {
+    intentar {
+        crear x: i64 = funcion_interna()
+        devolver x
+    } atrapar err: texto {
+        imprimir_texto("Nivel interno atrapo: ")
+        imprimir_texto(err)
+        lanzar -100
+        devolver 0
+    }
+}
+
+laburo inicio(): vacio {
+    imprimir_texto("=== Prueba de errores anidados ===")
+
+    intentar {
+        crear resultado: i64 = funcion_externa()
+        imprimir_texto("Resultado: ")
+        imprimir_i64(resultado)
+    } atrapar err: texto {
+        imprimir_texto("No deberia llegar aqui")
+    } atrapar err: i64 {
+        imprimir_texto("Nivel externo atrapo error numerico: ")
+        imprimir_i64(err)
+    }
+
+    imprimir_texto("=== Fin de prueba ===")
+}

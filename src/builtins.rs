@@ -74,8 +74,8 @@ pub fn registrar_builtins(
     builtin!("mapa_contiene", "i64", ["handle", "i8*"]);
     builtin!("mapa_eliminar", "void", ["handle", "i8*"]);
     builtin!("mapa_tamano", "i64", ["handle"]);
-    
-    // --- 🔎 HashMap: puentes para serializador JSON nativo (SIN DUPLICADOS) ---
+
+    // --- 🔎 HashMap: puentes para serializador JSON nativo ---
     builtin!("mapa_clave_indice", "i64", ["handle", "i64"]);
     builtin!("mapa_valor_i64_indice", "i64", ["handle", "i64"]);
     builtin!("mapa_valor_tipo", "i64", ["handle", "i8*"]);
@@ -132,7 +132,6 @@ pub fn registrar_builtins(
     builtin!("aceptar_conexion", "i64", ["i64"]);
 
     // --- JSON (Runtime C) ---
-    // ⚠️ NOTA: json_a_texto se mantiene por compatibilidad, pero usamos json_serializar (nativo).
     builtin!("json_parse", "handle", ["i8*"]);
     builtin!("json_tipo", "i64", ["handle"]);
     builtin!("json_a_numero", "double", ["handle"]);
@@ -195,6 +194,7 @@ pub fn registrar_builtins(
 // ==========================================
 // 🔄 CONVERSIÓN DE TIPOS LLVM → TipoDato
 // ==========================================
+// ✅ CORREGIDO: Eliminados espacios en los strings y "= >" roto
 pub fn llvm_a_tipo_dato(tipo: &str) -> TipoDato {
     match tipo {
         "void" => TipoDato::Vacio,
